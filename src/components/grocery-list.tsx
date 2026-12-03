@@ -20,6 +20,7 @@ import {
 import { deriveHouseholdKey } from "@/lib/crypto-client";
 import { hydrateHousehold, openItem, sealItemName } from "@/lib/crypto-sync";
 import { useT } from "@/lib/i18n";
+import { isAlreadyOnTodaysList } from "@/lib/today-list";
 import type { AisleDef, Household, Item } from "@/lib/types";
 import { aisleNames } from "@/lib/types";
 import { AisleSortableList } from "@/components/aisle-sortable-list";
@@ -204,6 +205,10 @@ export function GroceryList({ code }: { code: string }) {
     setActionError(null);
     if (!name.trim()) {
       setActionError(t.needItemName);
+      return;
+    }
+    if (isAlreadyOnTodaysList(household?.items ?? [], name)) {
+      setActionError(t.alreadyOnToday);
       return;
     }
     const key = cryptoKeyRef.current;
