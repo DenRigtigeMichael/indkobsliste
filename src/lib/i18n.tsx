@@ -57,6 +57,7 @@ export type Messages = {
   addToList: string;
   adding: string;
   needItemName: string;
+  alreadyOnToday: string;
   addFailed: string;
   updateFailed: string;
   deleteFailed: string;
@@ -200,6 +201,7 @@ const da: Messages = {
   addToList: "Tilføj til listen",
   adding: "Tilføjer…",
   needItemName: "Skriv et varenavn.",
+  alreadyOnToday: "Varen er allerede på dagens køb.",
   addFailed: "Kunne ikke tilføje varen.",
   updateFailed: "Kunne ikke opdatere varen.",
   deleteFailed: "Kunne ikke slette varen.",
@@ -354,6 +356,7 @@ const en: Messages = {
   addToList: "Add to list",
   adding: "Adding…",
   needItemName: "Enter an item name.",
+  alreadyOnToday: "That item is already on today’s list.",
   addFailed: "Could not add the item.",
   updateFailed: "Could not update the item.",
   deleteFailed: "Could not delete the item.",

@@ -774,9 +774,12 @@ export function addItem(
 
   const sortOrder = nextSortOrder(household.code, aisle);
 
+  // Dagens køb is the checked items. A new category item starts on that
+  // list. No purchase row here: a purchase is recorded only when an
+  // unchecked item is marked bought in setItemChecked.
   db.prepare(
     `INSERT INTO items (id, household_code, name, aisle, checked, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
   ).run(id, household.code, trimmed, aisle, sortOrder, now, now);
 
   const row = getItemRow(id, household.code);
