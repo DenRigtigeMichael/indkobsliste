@@ -12,7 +12,8 @@
     "test:site-url": "npx tsx src/lib/site-url.test.ts",
     "test:admin": "npx tsx src/lib/admin-stats.test.ts",
     "test:today": "npx tsx src/lib/today-list.test.ts",
-    "test:add-item": "npx tsx src/lib/add-item.test.ts"
+    "test:add-item": "npx tsx src/lib/add-item.test.ts",
+    "test:collapse": "npx tsx src/lib/aisle-collapse.test.ts"
   },
   "engines": {
     "node": ">=20"

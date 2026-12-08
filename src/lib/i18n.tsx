@@ -50,6 +50,11 @@ export type Messages = {
   emptyTitle: string;
   emptyBody: string;
   noItems: string;
+  expandCategory: (name: string) => string;
+  collapseCategory: (name: string) => string;
+  categoryItemCount: (count: number) => string;
+  categoryOnToday: (count: number) => string;
+  addToCategory: (name: string) => string;
   todaysBuys: string;
   addItem: string;
   itemPlaceholder: string;
@@ -192,8 +197,14 @@ const da: Messages = {
   toHome: "Til forsiden",
   emptyTitle: "Listen er tom",
   emptyBody:
-    "Tilføj den første vare nedenfor — I kan begge se den med det samme.",
+    "Fold en afdeling ud og tilføj den første vare — I kan begge se den med det samme.",
   noItems: "Ingen varer",
+  expandCategory: (name) => `Fold ${name} ud`,
+  collapseCategory: (name) => `Fold ${name} sammen`,
+  categoryItemCount: (count) => (count === 1 ? "1 vare" : `${count} varer`),
+  categoryOnToday: (count) =>
+    count === 1 ? "1 på dagens køb" : `${count} på dagens køb`,
+  addToCategory: (name) => `Tilføj til ${name}`,
   todaysBuys: "Dagens køb",
   addItem: "Tilføj vare",
   itemPlaceholder: "Fx avocado, mælk, opvasketabs…",
@@ -347,8 +358,15 @@ const en: Messages = {
   tryAgain: "Try again",
   toHome: "Back to home",
   emptyTitle: "The list is empty",
-  emptyBody: "Add the first item below — you both see it right away.",
+  emptyBody:
+    "Expand an aisle and add the first item — you both see it right away.",
   noItems: "No items",
+  expandCategory: (name) => `Expand ${name}`,
+  collapseCategory: (name) => `Collapse ${name}`,
+  categoryItemCount: (count) => (count === 1 ? "1 item" : `${count} items`),
+  categoryOnToday: (count) =>
+    count === 1 ? "1 on today’s list" : `${count} on today’s list`,
+  addToCategory: (name) => `Add to ${name}`,
   todaysBuys: "Today’s buys",
   addItem: "Add item",
   itemPlaceholder: "E.g. avocado, milk, dishwasher tabs…",

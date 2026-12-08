@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
+import { expandAisle, renameOpenAisle, toggleAisle } from "@/lib/aisle-collapse";
 import { setLastHousehold } from "@/lib/last-household";
 import { householdShareUrl } from "@/lib/site-url";
 import {
@@ -23,7 +24,7 @@ import { useT } from "@/lib/i18n";
 import { isAlreadyOnTodaysList } from "@/lib/today-list";
 import type { AisleDef, Household, Item } from "@/lib/types";
 import { aisleNames } from "@/lib/types";
-import { AisleSortableList } from "@/components/aisle-sortable-list";
+import { AisleSection } from "@/components/aisle-section";
 import { CategoryAdmin } from "@/components/category-admin";
 import { DagensKoeb } from "@/components/dagens-koeb";
 import { SettingsGear } from "@/components/settings-dialog";
@@ -46,6 +47,23 @@ import {
 } from "@/components/ui/dialog";
 
 const POLL_MS = 2000;
+
+/** Bring a just-added row into view. Dagens køb grows above the aisle, which can push the new row below the fold. */
+function scrollItemRowIntoView(id: string) {
+  const behavior =
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+  const run = (attempt: number) => {
+    const node = document.getElementById(`item-row-${id}`);
+    if (!node) {
+      if (attempt < 8) requestAnimationFrame(() => run(attempt + 1));
+      return;
+    }
+    node.scrollIntoView({ block: "center", behavior });
+  };
+  requestAnimationFrame(() => run(0));
+}
 
 function groupByAisle(
   items: Item[],
@@ -79,9 +97,15 @@ export function GroceryList({ code }: { code: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [aisle, setAisle] = useState("Grønt");
-  const [adding, setAdding] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [addingAisle, setAddingAisle] = useState<string | null>(null);
+  const [openAisles, setOpenAisles] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [addError, setAddError] = useState<{
+    aisle: string;
+    message: string;
+  } | null>(null);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
@@ -98,7 +122,6 @@ export function GroceryList({ code }: { code: string }) {
     setAisles(next);
     setHousehold((prev) => (prev ? { ...prev, aisles: next } : prev));
     const names = aisleNames(next);
-    setAisle((prev) => (names.includes(prev) ? prev : names[0] ?? "Grønt"));
     setEditAisle((prev) => (names.includes(prev) ? prev : names[0] ?? "Grønt"));
   }, []);
 
@@ -200,36 +223,49 @@ export function GroceryList({ code }: { code: string }) {
     });
   }
 
-  async function onAdd(event: React.FormEvent) {
+  function toggleAisleOpen(aisleName: string) {
+    if (dragging) return;
+    setOpenAisles((prev) => toggleAisle(prev, aisleName));
+  }
+
+  async function onAdd(event: React.FormEvent, targetAisle: string) {
     event.preventDefault();
+    if (addingAisle) return;
+    const draft = drafts[targetAisle] ?? "";
     setActionError(null);
-    if (!name.trim()) {
-      setActionError(t.needItemName);
+    setAddError(null);
+    setOpenAisles((prev) => expandAisle(prev, targetAisle));
+    if (!draft.trim()) {
+      setAddError({ aisle: targetAisle, message: t.needItemName });
       return;
     }
-    if (isAlreadyOnTodaysList(household?.items ?? [], name)) {
-      setActionError(t.alreadyOnToday);
+    if (isAlreadyOnTodaysList(household?.items ?? [], draft)) {
+      setAddError({ aisle: targetAisle, message: t.alreadyOnToday });
       return;
     }
     const key = cryptoKeyRef.current;
     if (!key) {
-      setActionError(t.addFailed);
+      setAddError({ aisle: targetAisle, message: t.addFailed });
       return;
     }
-    setAdding(true);
+    setAddingAisle(targetAisle);
     try {
-      const sealed = await sealItemName(name, key);
-      const created = await addItem(code, sealed, aisle);
+      const sealed = await sealItemName(draft, key);
+      const created = await addItem(code, sealed, targetAisle);
       const opened = await openItem(created, key);
-      setName("");
+      setDrafts((prev) => ({ ...prev, [targetAisle]: "" }));
       setHousehold((prev) =>
         prev ? { ...prev, items: [...prev.items, opened] } : prev,
       );
       await load({ silent: true });
+      scrollItemRowIntoView(opened.id);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : t.addFailed);
+      setAddError({
+        aisle: targetAisle,
+        message: err instanceof Error ? err.message : t.addFailed,
+      });
     } finally {
-      setAdding(false);
+      setAddingAisle(null);
     }
   }
 
@@ -331,6 +367,7 @@ export function GroceryList({ code }: { code: string }) {
         aisle: editAisle,
       });
       setEditingItem(null);
+      setOpenAisles((prev) => expandAisle(prev, editAisle));
       await load({ silent: true });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t.saveFailed);
@@ -345,6 +382,8 @@ export function GroceryList({ code }: { code: string }) {
     try {
       const next = await createAisleApi(nameValue, color);
       applyAisles(next);
+      const created = nameValue.trim();
+      if (created) setOpenAisles((prev) => expandAisle(prev, created));
     } finally {
       setAisleBusy(false);
     }
@@ -354,10 +393,28 @@ export function GroceryList({ code }: { code: string }) {
     id: string,
     details: { name?: string; color?: string },
   ) {
+    const previousName = aisleList.find((aisle) => aisle.id === id)?.name;
     setAisleBusy(true);
     try {
       const next = await updateAisleApi(id, details);
       applyAisles(next);
+      const nextName = details.name?.trim();
+      if (previousName && nextName && previousName !== nextName) {
+        setOpenAisles((prev) =>
+          renameOpenAisle(prev, previousName, nextName),
+        );
+        setDrafts((prev) => {
+          if (!(previousName in prev)) return prev;
+          const copy = { ...prev, [nextName]: prev[previousName] ?? "" };
+          delete copy[previousName];
+          return copy;
+        });
+        setAddError((prev) =>
+          prev && prev.aisle === previousName
+            ? { ...prev, aisle: nextName }
+            : prev,
+        );
+      }
       await load({ silent: true });
     } finally {
       setAisleBusy(false);
@@ -434,34 +491,6 @@ export function GroceryList({ code }: { code: string }) {
         />
       ) : null}
 
-      {household ? (
-        <div className="rise-in mb-8 space-y-5">
-          {groups.map((group) => (
-            <section key={group.aisle}>
-              <h2 className="font-heading mb-2 text-lg font-semibold text-pine">
-                {group.aisle}
-              </h2>
-              {group.items.length === 0 ? (
-                <p className="mb-1 text-sm text-muted-foreground/80">
-                  {t.noItems}
-                </p>
-              ) : (
-                <AisleSortableList
-                  aisle={group.aisle}
-                  items={group.items}
-                  pendingIds={pendingIds}
-                  onReorder={onReorder}
-                  onToggle={(item, checked) => void onToggle(item, checked)}
-                  onEdit={openEdit}
-                  onDelete={(item) => setConfirmDeleteId(item.id)}
-                  onDraggingChange={setDragging}
-                />
-              )}
-            </section>
-          ))}
-        </div>
-      ) : null}
-
       {actionError ? (
         <p
           role="alert"
@@ -471,48 +500,42 @@ export function GroceryList({ code }: { code: string }) {
         </p>
       ) : null}
 
-      <form
-        onSubmit={onAdd}
-        className="rise-in-delay space-y-3 rounded-2xl border border-border/70 bg-white/55 p-4 backdrop-blur-sm"
-      >
-        <div className="space-y-2">
-          <Label htmlFor="item-name">{t.addItem}</Label>
-          <Input
-            id="item-name"
-            placeholder={t.itemPlaceholder}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="h-11 bg-white/80"
-            disabled={adding}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="item-aisle">{t.aisle}</Label>
-          <Select
-            value={aisle}
-            onValueChange={(value) => {
-              if (value && aisleNameList.includes(value)) {
-                setAisle(value);
+      {household ? (
+        <div className="rise-in mb-8 space-y-2">
+          {groups.map((group) => (
+            <AisleSection
+              key={group.aisle}
+              aisle={group.aisle}
+              color={
+                aisleList.find((entry) => entry.name === group.aisle)?.color ??
+                "default"
               }
-            }}
-          >
-            <SelectTrigger id="item-aisle" className="h-11 w-full bg-white/80">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {aisleNameList.map((a) => (
-                <SelectItem key={a} value={a}>
-                  {a}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              items={group.items}
+              open={openAisles.has(group.aisle)}
+              dragging={dragging}
+              draft={drafts[group.aisle] ?? ""}
+              adding={addingAisle === group.aisle}
+              error={
+                addError?.aisle === group.aisle ? addError.message : null
+              }
+              pendingIds={pendingIds}
+              onToggleOpen={() => toggleAisleOpen(group.aisle)}
+              onDraftChange={(value) => {
+                setDrafts((prev) => ({ ...prev, [group.aisle]: value }));
+                setAddError((prev) =>
+                  prev?.aisle === group.aisle ? null : prev,
+                );
+              }}
+              onAdd={(event) => void onAdd(event, group.aisle)}
+              onReorder={onReorder}
+              onToggleItem={(item, checked) => void onToggle(item, checked)}
+              onEdit={openEdit}
+              onDelete={(item) => setConfirmDeleteId(item.id)}
+              onDraggingChange={setDragging}
+            />
+          ))}
         </div>
-        <Button type="submit" className="h-11 w-full" disabled={adding}>
-          <Plus className="size-4" />
-          {adding ? t.adding : t.addToList}
-        </Button>
-      </form>
+      ) : null}
 
       <CategoryAdmin
         aisles={aisleList}
