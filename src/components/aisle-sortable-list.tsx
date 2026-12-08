@@ -157,7 +157,12 @@ function SortableItemRow({
   };
 
   return (
-    <li ref={setNodeRef} style={style} className="list-none">
+    <li
+      ref={setNodeRef}
+      id={`item-row-${item.id}`}
+      style={style}
+      className="list-none"
+    >
       <ItemRowContent
         item={item}
         busy={busy}
