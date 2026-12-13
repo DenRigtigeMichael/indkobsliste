@@ -26,6 +26,7 @@ export async function PATCH(request: Request, { params }: Params) {
       lastCompletedAt?: string | null;
       done?: boolean;
       includeThisWeek?: boolean;
+      reopen?: boolean;
       from?: string;
       to?: string;
     };
@@ -33,7 +34,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (body.includeThisWeek === true) {
       const window = parseCompletionWindow(body.from, body.to);
       if (!window) return badRequest("Ugen kunne ikke læses.");
-      const list = includeChoreThisWeek(code, id, window);
+      const list = includeChoreThisWeek(code, id, window, body.reopen === true);
       if (!list) {
         return NextResponse.json(
           { error: "Pligten eller husstanden findes ikke." },

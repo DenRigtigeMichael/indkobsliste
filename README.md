@@ -34,7 +34,7 @@ npm run dev
 - Intervallet sættes selv: hver uge, hver 14. dag, hver 3./4./6./8. uge, et eget antal dage, eller en ekstra opgave der kun skal gøres én gang.
 - Næste gang regnes fra sidste afkrydsning. **Sidst gjort** kan sættes, når I flytter en eksisterende plan ind, så sengetøj ikke står som forfaldent hvis det blev skiftet for nylig.
 - Når I trykker **Gjort**, forsvinder pligten fra ugens rengøring og kommer igen, når intervallet er gået. Datoen kan rettes ved at åbne pligten.
-- **Til ugen** står på enhver pligt, der ikke allerede er på ugens rengøring — også selv om den er gjort, eller intervallet ikke er nået. Den lægges på listen som ikke gjort. Bliver den ikke gjort, er den væk igen næste uge. Bliver den gjort, starter intervallet forfra.
+- **Til ugen** står på alle pligter. Den lægger pligten på ugens rengøring, også selv om intervallet ikke er nået. Er den markeret gjort, kommer den tilbage som ikke gjort. Bliver den ikke gjort, er den væk igen næste uge. Bliver den gjort, starter intervallet forfra.
 - Hver pligt har en **farve**. Der er ingen kategorier.
 - Navne krypteres på samme måde som varenavne.
 
