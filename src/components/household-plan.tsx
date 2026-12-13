@@ -699,10 +699,6 @@ export function HouseholdPlan({ code }: { code: string }) {
           {(chores ?? []).map((chore) => {
             const schedule = scheduleChore(chore, now);
             const busy = pendingIds.has(chore.id);
-            const canMarkEarly =
-              !schedule.doneThisWeek &&
-              !schedule.onThisWeek &&
-              schedule.nextDueAt != null;
             return (
               <li key={chore.id}>
                 <div
@@ -723,28 +719,6 @@ export function HouseholdPlan({ code }: { code: string }) {
                       {intervalLabel(t, chore.intervalDays)} · {statusLabel(t, chore, schedule)}
                     </span>
                   </button>
-                  {schedule.doneThisWeek ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onToggle(chore, false)}
-                      aria-pressed
-                      aria-label={t.unmarkDone(chore.name)}
-                      className="h-9 shrink-0 rounded-lg bg-pine px-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
-                    >
-                      {t.done}
-                    </button>
-                  ) : canMarkEarly ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onToggle(chore, true)}
-                      aria-label={t.markEarly(chore.name)}
-                      className="h-9 shrink-0 rounded-lg border border-pine/30 bg-white/80 px-2.5 text-xs font-semibold text-pine disabled:opacity-60"
-                    >
-                      {t.done}
-                    </button>
-                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"
