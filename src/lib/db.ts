@@ -1143,9 +1143,16 @@ export function includeChoreThisWeek(
   if (!existing) return null;
 
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE chores SET included_from = ?, updated_at = ? WHERE id = ?`,
-  ).run(bounds.from, now, choreId);
+  const tx = db.transaction(() => {
+    db.prepare(
+      `DELETE FROM chore_completions
+       WHERE chore_id = ? AND completed_at >= ? AND completed_at < ?`,
+    ).run(choreId, bounds.from, bounds.to);
+    db.prepare(
+      `UPDATE chores SET included_from = ?, updated_at = ? WHERE id = ?`,
+    ).run(bounds.from, now, choreId);
+  });
+  tx();
 
   return {
     cryptoSalt: household.cryptoSalt,

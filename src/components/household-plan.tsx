@@ -720,7 +720,7 @@ export function HouseholdPlan({ code }: { code: string }) {
           {(chores ?? []).map((chore) => {
             const schedule = scheduleChore(chore, now);
             const busy = pendingIds.has(chore.id);
-            const canAddToWeek = !schedule.onThisWeek;
+            const canAddToWeek = !(schedule.onThisWeek && !schedule.doneThisWeek);
             return (
               <li key={chore.id}>
                 <div
