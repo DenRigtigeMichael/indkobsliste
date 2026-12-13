@@ -190,13 +190,19 @@ export async function includeChoreThisWeekApi(
   code: string,
   choreId: string,
   window: { from: string; to: string },
+  reopen = false,
 ): Promise<ChoreList> {
   const res = await fetch(
     `/api/households/${encodeURIComponent(code)}/chores/${encodeURIComponent(choreId)}`,
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ includeThisWeek: true, from: window.from, to: window.to }),
+      body: JSON.stringify({
+        includeThisWeek: true,
+        reopen,
+        from: window.from,
+        to: window.to,
+      }),
     },
   );
   return parseJson<ChoreList>(res);
