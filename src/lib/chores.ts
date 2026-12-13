@@ -121,13 +121,11 @@ function latestCompletion(completions: readonly string[]): Date | null {
 }
 
 /**
- * A recurring chore is on this week's list when its next due moment falls
- * before the week ends (including overdue), or when it was checked off
- * during this week. The next due moment is the last completion plus the
- * interval — never done means it is due now.
- * Checking it off this week keeps it visible as done until the interval
- * has passed. A one-off stays until it is done, and remains visible for
- * the week it was completed.
+ * A recurring chore is due this week when its next due moment falls before
+ * the week ends (including overdue). The next due moment is the last
+ * completion plus the interval — never done means it is due now.
+ * doneThisWeek means it was checked off during this week. The week list
+ * hides that row until the interval has passed. A one-off leaves once done.
  */
 export function scheduleChore(
   chore: {
