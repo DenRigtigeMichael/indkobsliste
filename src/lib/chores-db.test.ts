@@ -85,6 +85,28 @@ async function main() {
     0,
   );
 
+  const pinned = db.includeChoreThisWeek(household.code, floor.id, window);
+  assert.equal(
+    pinned?.chores.find((chore) => chore.id === floor.id)?.includedFrom,
+    new Date(window.from).toISOString(),
+  );
+  assert.equal(
+    pinned?.chores.find((chore) => chore.id === floor.id)?.completions.length,
+    0,
+  );
+  const pinnedAgain = db.includeChoreThisWeek(household.code, floor.id, window);
+  assert.equal(
+    pinnedAgain?.chores.find((chore) => chore.id === floor.id)?.includedFrom,
+    new Date(window.from).toISOString(),
+  );
+  assert.equal(db.includeChoreThisWeek(household.code, "missing", window), null);
+  assert.throws(() =>
+    db.includeChoreThisWeek(household.code, floor.id, {
+      from: window.from,
+      to: window.from,
+    }),
+  );
+
   const removed = db.deleteChore(household.code, sheets.id);
   assert.ok(removed);
   assert.equal(

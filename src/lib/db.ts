@@ -199,6 +199,13 @@ function migrate(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_chore_completions_chore ON chore_completions(chore_id);
   `);
 
+  const choreCols = db.prepare(`PRAGMA table_info(chores)`).all() as {
+    name: string;
+  }[];
+  if (!choreCols.some((col) => col.name === "included_from")) {
+    db.exec(`ALTER TABLE chores ADD COLUMN included_from TEXT`);
+  }
+
   seedAislesIfEmpty(db);
 
   // Rename legacy aisles on items + aisle catalog
@@ -844,6 +851,7 @@ type ChoreRow = {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  included_from: string | null;
 };
 
 function householdSalt(code: string): { code: string; cryptoSalt: string } | null {
@@ -869,7 +877,7 @@ function readChores(householdCode: string): Chore[] {
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT id, name, color, interval_days, sort_order, created_at, updated_at
+      `SELECT id, name, color, interval_days, sort_order, created_at, updated_at, included_from
        FROM chores WHERE household_code = ?
        ORDER BY sort_order ASC, created_at ASC`,
     )
@@ -898,6 +906,7 @@ function readChores(householdCode: string): Chore[] {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     completions: byChore.get(row.id) ?? [],
+    includedFrom: row.included_from,
   }));
 }
 
@@ -1110,6 +1119,33 @@ export function setChoreDoneThisWeek(
     db.prepare(`UPDATE chores SET updated_at = ? WHERE id = ?`).run(now, choreId);
   });
   tx();
+
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
+}
+
+export function includeChoreThisWeek(
+  code: string,
+  choreId: string,
+  window: { from: string; to: string },
+): ChoreList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+  const bounds = parseCompletionWindow(window.from, window.to);
+  if (!bounds) throw new Error("Ugyldig uge");
+
+  const existing = db
+    .prepare(`SELECT id FROM chores WHERE id = ? AND household_code = ?`)
+    .get(choreId, household.code) as { id: string } | undefined;
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  db.prepare(
+    `UPDATE chores SET included_from = ?, updated_at = ? WHERE id = ?`,
+  ).run(bounds.from, now, choreId);
 
   return {
     cryptoSalt: household.cryptoSalt,

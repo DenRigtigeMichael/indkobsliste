@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   deleteChore,
+  includeChoreThisWeek,
   setChoreDoneThisWeek,
   updateChoreDetails,
 } from "@/lib/db";
@@ -24,9 +25,23 @@ export async function PATCH(request: Request, { params }: Params) {
       intervalDays?: number;
       lastCompletedAt?: string | null;
       done?: boolean;
+      includeThisWeek?: boolean;
       from?: string;
       to?: string;
     };
+
+    if (body.includeThisWeek === true) {
+      const window = parseCompletionWindow(body.from, body.to);
+      if (!window) return badRequest("Ugen kunne ikke læses.");
+      const list = includeChoreThisWeek(code, id, window);
+      if (!list) {
+        return NextResponse.json(
+          { error: "Pligten eller husstanden findes ikke." },
+          { status: 404 },
+        );
+      }
+      return NextResponse.json(list);
+    }
 
     if (typeof body.done === "boolean") {
       const window = parseCompletionWindow(body.from, body.to);

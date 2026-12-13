@@ -161,6 +161,8 @@ export type Messages = {
   choreDeleteFailed: string;
   done: string;
   markDone: (name: string) => string;
+  addToWeek: string;
+  addToWeekAria: (name: string) => string;
   statusThisWeek: string;
   statusDueAgain: string;
   statusInDays: (days: number) => string;
@@ -375,6 +377,8 @@ const da: Messages = {
   choreDeleteFailed: "Kunne ikke fjerne pligten.",
   done: "Gjort",
   markDone: (name) => `Markér ${name} som gjort`,
+  addToWeek: "Til ugen",
+  addToWeekAria: (name) => `Tilføj ${name} til ugens rengøring`,
   statusThisWeek: "Denne uge",
   statusDueAgain: "Tid igen",
   statusInDays: (days) => `Om ${days} dage`,
@@ -598,6 +602,8 @@ const en: Messages = {
   choreDeleteFailed: "Could not remove the chore.",
   done: "Done",
   markDone: (name) => `Mark ${name} as done`,
+  addToWeek: "This week",
+  addToWeekAria: (name) => `Add ${name} to this week's cleaning`,
   statusThisWeek: "This week",
   statusDueAgain: "Due again",
   statusInDays: (days) => `In ${days} days`,
