@@ -161,8 +161,6 @@ export type Messages = {
   choreDeleteFailed: string;
   done: string;
   markDone: (name: string) => string;
-  unmarkDone: (name: string) => string;
-  markEarly: (name: string) => string;
   statusThisWeek: string;
   statusDueAgain: string;
   statusInDays: (days: number) => string;
@@ -377,8 +375,6 @@ const da: Messages = {
   choreDeleteFailed: "Kunne ikke fjerne pligten.",
   done: "Gjort",
   markDone: (name) => `Markér ${name} som gjort`,
-  unmarkDone: (name) => `Fortryd ${name}`,
-  markEarly: (name) => `Markér ${name} gjort før tid`,
   statusThisWeek: "Denne uge",
   statusDueAgain: "Tid igen",
   statusInDays: (days) => `Om ${days} dage`,
@@ -602,8 +598,6 @@ const en: Messages = {
   choreDeleteFailed: "Could not remove the chore.",
   done: "Done",
   markDone: (name) => `Mark ${name} as done`,
-  unmarkDone: (name) => `Undo ${name}`,
-  markEarly: (name) => `Mark ${name} done early`,
   statusThisWeek: "This week",
   statusDueAgain: "Due again",
   statusInDays: (days) => `In ${days} days`,
