@@ -343,12 +343,10 @@ export function HouseholdPlan({ code }: { code: string }) {
     pausePollRef.current = true;
     markPending(chore.id, true);
     try {
-      const now = new Date(nowMs);
       const list = await includeChoreThisWeekApi(
         code,
         chore.id,
-        completionWindow(now),
-        scheduleChore(chore, now).doneThisWeek,
+        completionWindow(new Date(nowMs)),
       );
       await applyList(list);
     } catch (err) {
@@ -722,6 +720,7 @@ export function HouseholdPlan({ code }: { code: string }) {
           {(chores ?? []).map((chore) => {
             const schedule = scheduleChore(chore, now);
             const busy = pendingIds.has(chore.id);
+            const canAddToWeek = !(schedule.onThisWeek && !schedule.doneThisWeek);
             return (
               <li key={chore.id}>
                 <div
@@ -742,15 +741,17 @@ export function HouseholdPlan({ code }: { code: string }) {
                       {intervalLabel(t, chore.intervalDays)} · {statusLabel(t, chore, schedule)}
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void onInclude(chore)}
-                    aria-label={t.addToWeekAria(chore.name)}
-                    className="h-9 shrink-0 whitespace-nowrap rounded-lg border border-pine/30 bg-white/80 px-2.5 text-xs font-semibold text-pine disabled:opacity-60"
-                  >
-                    {t.addToWeek}
-                  </button>
+                  {canAddToWeek ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onInclude(chore)}
+                      aria-label={t.addToWeekAria(chore.name)}
+                      className="h-9 shrink-0 whitespace-nowrap rounded-lg border border-pine/30 bg-white/80 px-2.5 text-xs font-semibold text-pine disabled:opacity-60"
+                    >
+                      {t.addToWeek}
+                    </button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"
