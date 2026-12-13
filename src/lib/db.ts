@@ -1130,7 +1130,6 @@ export function includeChoreThisWeek(
   code: string,
   choreId: string,
   window: { from: string; to: string },
-  reopen = false,
 ): ChoreList | null {
   const db = getDb();
   const household = householdSalt(code);
@@ -1145,12 +1144,10 @@ export function includeChoreThisWeek(
 
   const now = new Date().toISOString();
   const tx = db.transaction(() => {
-    if (reopen) {
-      db.prepare(
-        `DELETE FROM chore_completions
-         WHERE chore_id = ? AND completed_at >= ? AND completed_at < ?`,
-      ).run(choreId, bounds.from, bounds.to);
-    }
+    db.prepare(
+      `DELETE FROM chore_completions
+       WHERE chore_id = ? AND completed_at >= ? AND completed_at < ?`,
+    ).run(choreId, bounds.from, bounds.to);
     db.prepare(
       `UPDATE chores SET included_from = ?, updated_at = ? WHERE id = ?`,
     ).run(bounds.from, now, choreId);

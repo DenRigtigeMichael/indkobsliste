@@ -82,12 +82,7 @@ async function main() {
     redone?.chores.find((chore) => chore.id === floor.id)?.completions.length,
     2,
   );
-  const kept = db.includeChoreThisWeek(household.code, floor.id, window);
-  assert.equal(
-    kept?.chores.find((chore) => chore.id === floor.id)?.completions.length,
-    2,
-  );
-  const broughtBack = db.includeChoreThisWeek(household.code, floor.id, window, true);
+  const broughtBack = db.includeChoreThisWeek(household.code, floor.id, window);
   assert.equal(
     broughtBack?.chores.find((chore) => chore.id === floor.id)?.completions.length,
     1,
