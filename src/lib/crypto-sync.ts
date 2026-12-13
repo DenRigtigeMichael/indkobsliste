@@ -4,8 +4,9 @@ import {
   encryptItemName,
   isEncryptedName,
 } from "./crypto-client";
+import type { Chore } from "./chores";
 import type { Household, Item } from "./types";
-import { updateItem } from "./api-client";
+import { updateChoreApi, updateItem } from "./api-client";
 
 /** Decrypt item names for UI; queue rewrite of legacy plaintext names. */
 export async function hydrateHousehold(
@@ -41,6 +42,38 @@ export async function hydrateHousehold(
   }
 
   return { ...household, items: decrypted };
+}
+
+/** Decrypt chore names for UI; queue rewrite of legacy plaintext names. */
+export async function hydrateChores(
+  chores: Chore[],
+  key: CryptoKey,
+  opts?: {
+    code: string;
+    migratingIds: Set<string>;
+  },
+): Promise<Chore[]> {
+  const decrypted = await decryptHouseholdItems(chores, key);
+
+  if (opts) {
+    for (let i = 0; i < chores.length; i++) {
+      const raw = chores[i]!;
+      if (isEncryptedName(raw.name)) continue;
+      if (opts.migratingIds.has(raw.id)) continue;
+      opts.migratingIds.add(raw.id);
+      const plaintext = raw.name;
+      void (async () => {
+        try {
+          const envelope = await encryptItemName(plaintext, key);
+          await updateChoreApi(opts.code, raw.id, { name: envelope });
+        } catch {
+          opts.migratingIds.delete(raw.id);
+        }
+      })();
+    }
+  }
+
+  return decrypted;
 }
 
 export async function sealItemName(

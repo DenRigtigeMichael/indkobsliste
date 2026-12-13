@@ -473,6 +473,14 @@ export function GroceryList({ code }: { code: string }) {
         <p className="mt-2 max-w-sm text-base text-muted-foreground">
           {t.listTagline}
         </p>
+        <p className="mt-3">
+          <Link
+            href={`/husholdning/${code}`}
+            className="text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
+          >
+            {t.openHousehold}
+          </Link>
+        </p>
       </header>
 
       {household && household.items.length === 0 ? (
