@@ -21,6 +21,11 @@ export type Chore = {
   updatedAt: string;
   /** ISO timestamps, oldest first. */
   completions: string[];
+  /**
+   * Week-start ISO when the chore was added to that week by hand.
+   * Ignored once the week has passed.
+   */
+  includedFrom: string | null;
 };
 
 export type ChoreList = {
@@ -120,18 +125,32 @@ function latestCompletion(completions: readonly string[]): Date | null {
   return Number.isNaN(ms) ? null : new Date(ms);
 }
 
+function includedThisWeek(
+  includedFrom: string | null | undefined,
+  start: Date,
+  end: Date,
+): boolean {
+  if (!includedFrom) return false;
+  const ms = Date.parse(includedFrom);
+  if (Number.isNaN(ms)) return false;
+  return ms >= start.getTime() && ms < end.getTime();
+}
+
 /**
  * A recurring chore is due this week when its next due moment falls before
- * the week ends (including overdue). The next due moment is the last
- * completion plus the interval — never done means it is due now.
+ * the week ends (including overdue), or when it was added by hand for this
+ * week. The next due moment is the last completion plus the interval —
+ * never done means it is due now.
  * doneThisWeek means it was checked off during this week. The week list
- * hides that row until the interval has passed. A one-off leaves once done.
+ * hides that row until the interval has passed. A one-off leaves once done,
+ * unless it is added by hand again.
  */
 export function scheduleChore(
   chore: {
     intervalDays: number;
     completions: readonly string[];
     createdAt: string;
+    includedFrom?: string | null;
   },
   now: Date,
 ): ChoreSchedule {
@@ -139,6 +158,7 @@ export function scheduleChore(
   const last = latestCompletion(chore.completions);
   const lastThisWeek =
     last != null && last.getTime() >= start.getTime() && last.getTime() < end.getTime();
+  const included = includedThisWeek(chore.includedFrom, start, end);
 
   if (chore.intervalDays <= 0) {
     if (last == null) {
@@ -150,7 +170,7 @@ export function scheduleChore(
       };
     }
     return {
-      onThisWeek: lastThisWeek,
+      onThisWeek: lastThisWeek || included,
       doneThisWeek: lastThisWeek,
       nextDueAt: null,
       daysUntilDue: null,
@@ -171,7 +191,7 @@ export function scheduleChore(
   const doneThisWeek = lastThisWeek && stillCovered;
 
   return {
-    onThisWeek: dueByWeekEnd || doneThisWeek,
+    onThisWeek: dueByWeekEnd || doneThisWeek || included,
     doneThisWeek,
     nextDueAt,
     daysUntilDue: calendarDaysUntil(now, nextDueAt),

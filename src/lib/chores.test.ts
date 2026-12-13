@@ -58,6 +58,43 @@ assert.equal(offWeek.onThisWeek, false);
 assert.equal(offWeek.doneThisWeek, false);
 assert.equal(offWeek.daysUntilDue, 7);
 
+const addedByHand = scheduleChore(
+  {
+    intervalDays: 14,
+    completions: [sheets],
+    createdAt: created,
+    includedFrom: weekRange(local(2026, 3, 11)).start.toISOString(),
+  },
+  local(2026, 3, 11),
+);
+assert.equal(addedByHand.onThisWeek, true);
+assert.equal(addedByHand.doneThisWeek, false);
+assert.equal(addedByHand.daysUntilDue, 7);
+
+const staleAdd = scheduleChore(
+  {
+    intervalDays: 14,
+    completions: [local(2026, 3, 18, 19).toISOString()],
+    createdAt: created,
+    includedFrom: weekRange(local(2026, 3, 11)).start.toISOString(),
+  },
+  local(2026, 3, 25),
+);
+assert.equal(staleAdd.onThisWeek, false);
+assert.equal(staleAdd.doneThisWeek, false);
+
+const extraAgain = scheduleChore(
+  {
+    intervalDays: 0,
+    completions: [local(2026, 3, 4, 9).toISOString()],
+    createdAt: created,
+    includedFrom: weekRange(local(2026, 3, 18)).start.toISOString(),
+  },
+  local(2026, 3, 18),
+);
+assert.equal(extraAgain.onThisWeek, true);
+assert.equal(extraAgain.doneThisWeek, false);
+
 const earlyInDueWeek = scheduleChore(
   { intervalDays: 14, completions: [sheets], createdAt: created },
   local(2026, 3, 17),
