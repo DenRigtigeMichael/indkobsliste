@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   canonicalOrigin,
+  householdPlanUrl,
   householdShareUrl,
   isHomeScreenLaunch,
   wwwHostFor,
@@ -32,6 +33,10 @@ assert.equal(
 assert.equal(
   householdShareUrl("https://www.householdlist.eu", "xyz"),
   "https://www.householdlist.eu/h/XYZ",
+);
+assert.equal(
+  householdPlanUrl("https://indkoebsliste.dk", "ab12cd"),
+  "https://www.indkoebsliste.dk/husholdning/AB12CD",
 );
 
 assert.equal(

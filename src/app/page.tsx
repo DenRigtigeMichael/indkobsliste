@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import Link from "next/link";
 import { JoinPanel } from "@/components/join-panel";
 import { useT } from "@/lib/i18n";
 
@@ -40,6 +41,19 @@ function HomeContent() {
         </section>
 
         <div className="rise-in-delay mt-8 space-y-3 text-left">
+          <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
+            <p className="text-sm font-medium text-pine">{t.householdCardTitle}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {t.householdCardBody}
+            </p>
+            <Link
+              href="/husholdning"
+              className="mt-2 inline-block text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
+            >
+              {t.openHousehold}
+            </Link>
+          </div>
+
           <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
             <p className="text-sm font-medium text-pine">{t.cadenceTitle}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">

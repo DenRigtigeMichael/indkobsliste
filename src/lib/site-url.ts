@@ -29,6 +29,11 @@ export function householdShareUrl(origin: string, code: string): string {
   return `${canonicalOrigin(origin)}/h/${encodeURIComponent(normalized)}`;
 }
 
+export function householdPlanUrl(origin: string, code: string): string {
+  const normalized = code.trim().toUpperCase();
+  return `${canonicalOrigin(origin)}/husholdning/${encodeURIComponent(normalized)}`;
+}
+
 /** True when launched from the installed home-screen / PWA shell. */
 export function isHomeScreenLaunch(
   searchParams: { get(name: string): string | null },

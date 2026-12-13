@@ -18,6 +18,14 @@ import {
   type AdminStats,
 } from "./admin-stats";
 import { computeCadence, estimateIntervalDays } from "./cadence";
+import {
+  normalizeChoreColor,
+  normalizeIntervalDays,
+  parseCompletedAt,
+  parseCompletionWindow,
+  type Chore,
+  type ChoreList,
+} from "./chores";
 import type { AisleDef, Household, Item } from "./types";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -169,6 +177,28 @@ function migrate(db: Database.Database) {
     setSalt.run(randomSaltHex(), code);
   }
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS chores (
+      id TEXT PRIMARY KEY,
+      household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      color TEXT NOT NULL,
+      interval_days INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS chore_completions (
+      id TEXT PRIMARY KEY,
+      chore_id TEXT NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+      completed_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_chores_household ON chores(household_code);
+    CREATE INDEX IF NOT EXISTS idx_chore_completions_chore ON chore_completions(chore_id);
+  `);
+
   seedAislesIfEmpty(db);
 
   // Rename legacy aisles on items + aisle catalog
@@ -279,6 +309,26 @@ function getDb() {
       CREATE INDEX IF NOT EXISTS idx_items_household ON items(household_code);
       CREATE INDEX IF NOT EXISTS idx_purchases_item ON purchases(item_id);
       CREATE INDEX IF NOT EXISTS idx_household_weeks_start ON household_weeks(week_start);
+
+      CREATE TABLE IF NOT EXISTS chores (
+        id TEXT PRIMARY KEY,
+        household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL,
+        interval_days INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS chore_completions (
+        id TEXT PRIMARY KEY,
+        chore_id TEXT NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+        completed_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chores_household ON chores(household_code);
+      CREATE INDEX IF NOT EXISTS idx_chore_completions_chore ON chore_completions(chore_id);
     `);
     globalThis.__indkobslisteDb = db;
   }
@@ -784,6 +834,301 @@ export function addItem(
 
   const row = getItemRow(id, household.code);
   return row ? mapItem(row) : null;
+}
+
+type ChoreRow = {
+  id: string;
+  name: string;
+  color: string;
+  interval_days: number;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+function householdSalt(code: string): { code: string; cryptoSalt: string } | null {
+  const db = getDb();
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return null;
+  const row = db
+    .prepare(`SELECT code, crypto_salt FROM households WHERE code = ?`)
+    .get(normalized) as { code: string; crypto_salt: string } | undefined;
+  if (!row) return null;
+  if (!row.crypto_salt) {
+    const salt = randomSaltHex();
+    db.prepare(`UPDATE households SET crypto_salt = ? WHERE code = ?`).run(
+      salt,
+      row.code,
+    );
+    return { code: row.code, cryptoSalt: salt };
+  }
+  return { code: row.code, cryptoSalt: row.crypto_salt };
+}
+
+function readChores(householdCode: string): Chore[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT id, name, color, interval_days, sort_order, created_at, updated_at
+       FROM chores WHERE household_code = ?
+       ORDER BY sort_order ASC, created_at ASC`,
+    )
+    .all(householdCode) as ChoreRow[];
+  const completions = db
+    .prepare(
+      `SELECT chore_completions.chore_id, chore_completions.completed_at
+       FROM chore_completions
+       JOIN chores ON chores.id = chore_completions.chore_id
+       WHERE chores.household_code = ?
+       ORDER BY chore_completions.completed_at ASC`,
+    )
+    .all(householdCode) as { chore_id: string; completed_at: string }[];
+  const byChore = new Map<string, string[]>();
+  for (const completion of completions) {
+    const list = byChore.get(completion.chore_id) ?? [];
+    list.push(completion.completed_at);
+    byChore.set(completion.chore_id, list);
+  }
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    color: normalizeChoreColor(row.color) ?? "default",
+    intervalDays: row.interval_days,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    completions: byChore.get(row.id) ?? [],
+  }));
+}
+
+export function getChores(code: string): ChoreList | null {
+  const household = householdSalt(code);
+  if (!household) return null;
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
+}
+
+function assertChoreName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Pligtnavn mangler");
+  if (trimmed.length > 2000) throw new Error("Pligtnavn er for langt");
+  return trimmed;
+}
+
+export function addChore(
+  code: string,
+  input: {
+    name: string;
+    color: string;
+    intervalDays: number;
+    lastCompletedAt?: string | null;
+  },
+): ChoreList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const name = assertChoreName(input.name);
+  const color = normalizeChoreColor(input.color);
+  const intervalDays = normalizeIntervalDays(input.intervalDays);
+  if (!color || intervalDays == null) {
+    throw new Error("Ugyldig pligt");
+  }
+  const lastCompletedAt =
+    input.lastCompletedAt == null || input.lastCompletedAt === ""
+      ? null
+      : parseCompletedAt(input.lastCompletedAt);
+  if (input.lastCompletedAt && !lastCompletedAt) {
+    throw new Error("Ugyldig dato");
+  }
+
+  const now = new Date().toISOString();
+  const id = makeId();
+  const sortRow = db
+    .prepare(
+      `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+       FROM chores WHERE household_code = ?`,
+    )
+    .get(household.code) as { max_order: number };
+
+  const tx = db.transaction(() => {
+    db.prepare(
+      `INSERT INTO chores (
+         id, household_code, name, color, interval_days, sort_order, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      household.code,
+      name,
+      color,
+      intervalDays,
+      sortRow.max_order + 1,
+      now,
+      now,
+    );
+    if (lastCompletedAt) {
+      db.prepare(
+        `INSERT INTO chore_completions (id, chore_id, completed_at) VALUES (?, ?, ?)`,
+      ).run(makeId(), id, lastCompletedAt);
+    }
+  });
+  tx();
+
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
+}
+
+export function updateChoreDetails(
+  code: string,
+  choreId: string,
+  details: {
+    name?: string;
+    color?: string;
+    intervalDays?: number;
+    lastCompletedAt?: string | null;
+  },
+): ChoreList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const existing = db
+    .prepare(`SELECT id FROM chores WHERE id = ? AND household_code = ?`)
+    .get(choreId, household.code) as { id: string } | undefined;
+  if (!existing) return null;
+
+  const name =
+    details.name !== undefined ? assertChoreName(details.name) : undefined;
+  const color =
+    details.color !== undefined
+      ? normalizeChoreColor(details.color, "default")
+      : undefined;
+  if (details.color !== undefined && !color) throw new Error("Ugyldig farve");
+  const intervalDays =
+    details.intervalDays !== undefined
+      ? normalizeIntervalDays(details.intervalDays)
+      : undefined;
+  if (details.intervalDays !== undefined && intervalDays == null) {
+    throw new Error("Ugyldigt interval");
+  }
+
+  let lastCompletedAt: string | null | undefined;
+  if (details.lastCompletedAt !== undefined) {
+    if (details.lastCompletedAt === null || details.lastCompletedAt === "") {
+      lastCompletedAt = null;
+    } else {
+      lastCompletedAt = parseCompletedAt(details.lastCompletedAt);
+      if (!lastCompletedAt) throw new Error("Ugyldig dato");
+    }
+  }
+
+  const now = new Date().toISOString();
+  const tx = db.transaction(() => {
+    if (name !== undefined || color !== undefined || intervalDays !== undefined) {
+      const current = db
+        .prepare(
+          `SELECT name, color, interval_days FROM chores WHERE id = ?`,
+        )
+        .get(choreId) as {
+        name: string;
+        color: string;
+        interval_days: number;
+      };
+      db.prepare(
+        `UPDATE chores
+         SET name = ?, color = ?, interval_days = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        name ?? current.name,
+        color ?? current.color,
+        intervalDays ?? current.interval_days,
+        now,
+        choreId,
+      );
+    } else {
+      db.prepare(`UPDATE chores SET updated_at = ? WHERE id = ?`).run(now, choreId);
+    }
+
+    if (lastCompletedAt !== undefined) {
+      db.prepare(`DELETE FROM chore_completions WHERE chore_id = ?`).run(choreId);
+      if (lastCompletedAt) {
+        db.prepare(
+          `INSERT INTO chore_completions (id, chore_id, completed_at) VALUES (?, ?, ?)`,
+        ).run(makeId(), choreId, lastCompletedAt);
+      }
+    }
+  });
+  tx();
+
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
+}
+
+export function setChoreDoneThisWeek(
+  code: string,
+  choreId: string,
+  done: boolean,
+  window: { from: string; to: string },
+): ChoreList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+  const bounds = parseCompletionWindow(window.from, window.to);
+  if (!bounds) throw new Error("Ugyldig uge");
+
+  const existing = db
+    .prepare(`SELECT id FROM chores WHERE id = ? AND household_code = ?`)
+    .get(choreId, household.code) as { id: string } | undefined;
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  const tx = db.transaction(() => {
+    if (done) {
+      const already = db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM chore_completions
+           WHERE chore_id = ? AND completed_at >= ? AND completed_at < ?`,
+        )
+        .get(choreId, bounds.from, bounds.to) as { n: number };
+      if (already.n === 0) {
+        db.prepare(
+          `INSERT INTO chore_completions (id, chore_id, completed_at) VALUES (?, ?, ?)`,
+        ).run(makeId(), choreId, now);
+      }
+    } else {
+      db.prepare(
+        `DELETE FROM chore_completions
+         WHERE chore_id = ? AND completed_at >= ? AND completed_at < ?`,
+      ).run(choreId, bounds.from, bounds.to);
+    }
+    db.prepare(`UPDATE chores SET updated_at = ? WHERE id = ?`).run(now, choreId);
+  });
+  tx();
+
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
+}
+
+export function deleteChore(code: string, choreId: string): ChoreList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+  const result = db
+    .prepare(`DELETE FROM chores WHERE id = ? AND household_code = ?`)
+    .run(choreId, household.code);
+  if (result.changes === 0) return null;
+  return {
+    cryptoSalt: household.cryptoSalt,
+    chores: readChores(household.code),
+  };
 }
 
 export function setItemChecked(

@@ -13,7 +13,8 @@
     "test:admin": "npx tsx src/lib/admin-stats.test.ts",
     "test:today": "npx tsx src/lib/today-list.test.ts",
     "test:add-item": "npx tsx src/lib/add-item.test.ts",
-    "test:collapse": "npx tsx src/lib/aisle-collapse.test.ts"
+    "test:collapse": "npx tsx src/lib/aisle-collapse.test.ts",
+    "test:chores": "npx tsx src/lib/chores.test.ts && npx tsx src/lib/chores-db.test.ts"
   },
   "engines": {
     "node": ">=20"

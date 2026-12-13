@@ -19,6 +19,8 @@ import {
 export type HouseholdSettings = {
   code: string;
   shareUrl: string;
+  /** Shown above the share link. The grocery list keeps the default copy. */
+  shareBody?: string;
 };
 
 export function SettingsGear({
@@ -172,6 +174,11 @@ export function SettingsGear({
               </div>
               {shareExpanded ? (
                 <div className="space-y-3 rounded-xl border border-border/60 bg-white/50 px-3 py-3">
+                  {household.shareBody ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {household.shareBody}
+                    </p>
+                  ) : null}
                   <div>
                     <Label className="text-muted-foreground">{t.code}</Label>
                     <p className="mt-1 font-mono text-xl tracking-[0.2em]">

@@ -119,6 +119,64 @@ export type Messages = {
   settingsBody: string;
   handedness: string;
   handednessHint: string;
+  openHousehold: string;
+  openGroceries: string;
+  householdBrand: string;
+  householdTagline: string;
+  householdCardTitle: string;
+  householdCardBody: string;
+  householdJoinBody: string;
+  householdNeedList: string;
+  openHouseholdPlan: string;
+  loadingChores: string;
+  weekCleaning: string;
+  weekNumber: (week: number) => string;
+  weekEmpty: string;
+  weekEmptyHint: string;
+  weekAllDone: string;
+  weekRemaining: (count: number) => string;
+  choresTitle: string;
+  choresEmptyTitle: string;
+  choresEmptyBody: string;
+  addChore: string;
+  chorePlaceholder: string;
+  howOften: string;
+  intervalWeekly: string;
+  intervalFortnight: string;
+  interval3Weeks: string;
+  interval4Weeks: string;
+  interval6Weeks: string;
+  interval8Weeks: string;
+  intervalOnce: string;
+  intervalCustom: string;
+  intervalEveryNDays: (days: number) => string;
+  customDays: string;
+  customDaysPlaceholder: string;
+  lastDone: string;
+  lastDoneHint: string;
+  needChoreName: string;
+  invalidInterval: string;
+  choreAddFailed: string;
+  choreUpdateFailed: string;
+  choreDeleteFailed: string;
+  done: string;
+  markDone: (name: string) => string;
+  unmarkDone: (name: string) => string;
+  markEarly: (name: string) => string;
+  statusThisWeek: string;
+  statusDueAgain: string;
+  statusInDays: (days: number) => string;
+  statusTomorrow: string;
+  statusExtra: string;
+  statusFinished: string;
+  editChore: string;
+  editChoreBody: string;
+  removeChore: string;
+  removeChoreBody: string;
+  removeChoreBodyNamed: (name: string) => string;
+  removeChoreAria: (name: string) => string;
+  editChoreAria: (name: string) => string;
+  shareBodyHousehold: string;
   leftHanded: string;
   rightHanded: string;
   language: string;
@@ -271,7 +329,71 @@ const da: Messages = {
   settingsBody: "Sprog og layout på denne enhed.",
   handedness: "Hånd",
   handednessHint:
-    "Placér «Købt» til venstre eller højre under Dagens køb.",
+    "Placér «Købt» og «Gjort» til venstre eller højre.",
+  openHousehold: "Husholdning",
+  openGroceries: "Indkøbsliste",
+  householdBrand: "Husholdning",
+  householdTagline:
+    "Ugens rengøring kommer frem, når det er tid igen. Næste gang regnes fra sidste afkrydsning.",
+  householdCardTitle: "Rengøring",
+  householdCardBody:
+    "Tilbagevendende pligter — sengetøj, støv, gulvvask — samles i ugens rengøring. Samme husstandskode som listen.",
+  householdJoinBody:
+    "Brug den samme husstandskode som indkøbslisten. Pligterne er fælles.",
+  householdNeedList:
+    "Ingen kode endnu? Opret den fælles liste på forsiden — husholdningen bruger den samme.",
+  openHouseholdPlan: "Åbn husholdningen",
+  loadingChores: "Henter ugens rengøring…",
+  weekCleaning: "Ugens rengøring",
+  weekNumber: (week) => `Uge ${week}`,
+  weekEmpty: "Intet er forfaldent denne uge.",
+  weekEmptyHint: "Pligter dukker op her, når deres interval er gået.",
+  weekAllDone: "Alt er gjort",
+  weekRemaining: (count) => (count === 1 ? "1 tilbage" : `${count} tilbage`),
+  choresTitle: "Pligter",
+  choresEmptyTitle: "Ingen pligter endnu",
+  choresEmptyBody:
+    "Tilføj fx badeværelse hver uge, eller sengetøj hver 14. dag. Farven er bare til jer — der er ingen kategorier.",
+  addChore: "Tilføj pligt",
+  chorePlaceholder: "Fx støv, gulvvask, sengetøj…",
+  howOften: "Hvor ofte",
+  intervalWeekly: "Hver uge",
+  intervalFortnight: "Hver 14. dag",
+  interval3Weeks: "Hver 3. uge",
+  interval4Weeks: "Hver 4. uge",
+  interval6Weeks: "Hver 6. uge",
+  interval8Weeks: "Hver 8. uge",
+  intervalOnce: "Ekstra (én gang)",
+  intervalCustom: "Antal dage",
+  intervalEveryNDays: (days) => `Hver ${days}. dag`,
+  customDays: "Dage mellem",
+  customDaysPlaceholder: "Fx 10",
+  lastDone: "Sidst gjort",
+  lastDoneHint: "Valgfrit. Tom betyder, at den er tid nu.",
+  needChoreName: "Skriv et navn på pligten.",
+  invalidInterval: "Vælg et interval mellem 1 og 366 dage, eller ekstra opgave.",
+  choreAddFailed: "Kunne ikke tilføje pligten.",
+  choreUpdateFailed: "Kunne ikke opdatere pligten.",
+  choreDeleteFailed: "Kunne ikke fjerne pligten.",
+  done: "Gjort",
+  markDone: (name) => `Markér ${name} som gjort`,
+  unmarkDone: (name) => `Fortryd ${name}`,
+  markEarly: (name) => `Markér ${name} gjort før tid`,
+  statusThisWeek: "Denne uge",
+  statusDueAgain: "Tid igen",
+  statusInDays: (days) => `Om ${days} dage`,
+  statusTomorrow: "I morgen",
+  statusExtra: "Ekstra",
+  statusFinished: "Færdig",
+  editChore: "Ret pligt",
+  editChoreBody: "Ændr navn, farve, interval eller hvornår den sidst blev gjort.",
+  removeChore: "Fjern pligt?",
+  removeChoreBody: "Pligten fjernes for jer begge.",
+  removeChoreBodyNamed: (name) => `“${name}” fjernes for jer begge.`,
+  removeChoreAria: (name) => `Fjern ${name}`,
+  editChoreAria: (name) => `Ret ${name}`,
+  shareBodyHousehold:
+    "Send koden eller linket — begge åbner den samme rengøringsplan.",
   leftHanded: "Venstrehåndet",
   rightHanded: "Højrehåndet",
   language: "Sprog",
@@ -284,7 +406,7 @@ const da: Messages = {
     "Farverne bygger på tiden mellem jeres «købt»-afkrydsninger på samme vare. Når det typiske interval er gået igen, fremhæves varen: blød gul når det snart er tid, varmere farve når I bør købe nu. Der skal mindst to tidligere køb til, før farven kan læres.",
   privacyTitle: "Privatliv",
   privacyBody:
-    "Varenavne krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse listen — koden i linket er stadig hemmeligheden.",
+    "Varenavne og rengøringspligter krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse med — koden i linket er stadig hemmeligheden.",
   disclaimerTitle: "Brug på eget ansvar",
   disclaimerBody:
     "Privat værktøj til husstanden — ikke en professionel tjeneste. Brug på eget ansvar; ingen garanti.",
@@ -432,8 +554,70 @@ const en: Messages = {
   settingsTitle: "Settings",
   settingsBody: "Language and layout on this device.",
   handedness: "Handedness",
-  handednessHint:
-    "Place «Bought» on the left or right under Today’s buys.",
+  handednessHint: "Place «Bought» and «Done» on the left or right.",
+  openHousehold: "Housekeeping",
+  openGroceries: "Grocery list",
+  householdBrand: "Housekeeping",
+  householdTagline:
+    "This week’s cleaning appears when it is time again. The next time is counted from the last check-off.",
+  householdCardTitle: "Cleaning",
+  householdCardBody:
+    "Recurring chores — sheets, dusting, floors — collect in this week’s cleaning. Same household code as the list.",
+  householdJoinBody:
+    "Use the same household code as the grocery list. Chores are shared.",
+  householdNeedList:
+    "No code yet? Create the shared list on the home page — housekeeping uses the same one.",
+  openHouseholdPlan: "Open housekeeping",
+  loadingChores: "Loading this week’s cleaning…",
+  weekCleaning: "This week’s cleaning",
+  weekNumber: (week) => `Week ${week}`,
+  weekEmpty: "Nothing is due this week.",
+  weekEmptyHint: "Chores show up here once their interval has passed.",
+  weekAllDone: "All done",
+  weekRemaining: (count) => (count === 1 ? "1 left" : `${count} left`),
+  choresTitle: "Chores",
+  choresEmptyTitle: "No chores yet",
+  choresEmptyBody:
+    "Add something like the bathroom every week, or sheets every 14 days. Color is just for you — there are no categories.",
+  addChore: "Add chore",
+  chorePlaceholder: "E.g. dusting, floors, sheets…",
+  howOften: "How often",
+  intervalWeekly: "Every week",
+  intervalFortnight: "Every 14 days",
+  interval3Weeks: "Every 3 weeks",
+  interval4Weeks: "Every 4 weeks",
+  interval6Weeks: "Every 6 weeks",
+  interval8Weeks: "Every 8 weeks",
+  intervalOnce: "Extra (once)",
+  intervalCustom: "Number of days",
+  intervalEveryNDays: (days) => `Every ${days} days`,
+  customDays: "Days between",
+  customDaysPlaceholder: "E.g. 10",
+  lastDone: "Last done",
+  lastDoneHint: "Optional. Empty means it is due now.",
+  needChoreName: "Enter a name for the chore.",
+  invalidInterval: "Choose an interval from 1 to 366 days, or a one-off extra.",
+  choreAddFailed: "Could not add the chore.",
+  choreUpdateFailed: "Could not update the chore.",
+  choreDeleteFailed: "Could not remove the chore.",
+  done: "Done",
+  markDone: (name) => `Mark ${name} as done`,
+  unmarkDone: (name) => `Undo ${name}`,
+  markEarly: (name) => `Mark ${name} done early`,
+  statusThisWeek: "This week",
+  statusDueAgain: "Due again",
+  statusInDays: (days) => `In ${days} days`,
+  statusTomorrow: "Tomorrow",
+  statusExtra: "Extra",
+  statusFinished: "Finished",
+  editChore: "Edit chore",
+  editChoreBody: "Change the name, color, interval, or when it was last done.",
+  removeChore: "Remove chore?",
+  removeChoreBody: "The chore is removed for both of you.",
+  removeChoreBodyNamed: (name) => `“${name}” will be removed for both of you.`,
+  removeChoreAria: (name) => `Remove ${name}`,
+  editChoreAria: (name) => `Edit ${name}`,
+  shareBodyHousehold: "Send the code or link — you both open the same cleaning plan.",
   leftHanded: "Left-handed",
   rightHanded: "Right-handed",
   language: "Language",
@@ -446,7 +630,7 @@ const en: Messages = {
     "Colors are based on the time between your «bought» checkmarks on the same item. When that usual interval has elapsed again, the item is highlighted: soft yellow when due soon, a warmer tint when you should buy now. At least two past purchases are needed before a color can be learned.",
   privacyTitle: "Privacy",
   privacyBody:
-    "Item names are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read the list — the code in the link is still the secret.",
+    "Item names and cleaning chores are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read along — the code in the link is still the secret.",
   disclaimerTitle: "Use at your own risk",
   disclaimerBody:
     "A private household tool — not a professional service. Use at your own risk; no warranty.",

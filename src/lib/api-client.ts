@@ -1,3 +1,4 @@
+import type { ChoreList } from "./chores";
 import type { AisleDef, Household, Item } from "./types";
 
 async function parseJson<T>(response: Response): Promise<T> {
@@ -121,6 +122,79 @@ export async function reorderAisle(
     },
   );
   return parseJson<Household>(res);
+}
+
+export async function fetchChores(code: string): Promise<ChoreList> {
+  const res = await fetch(`/api/households/${encodeURIComponent(code)}/chores`, {
+    cache: "no-store",
+  });
+  return parseJson<ChoreList>(res);
+}
+
+export async function addChoreApi(
+  code: string,
+  input: {
+    name: string;
+    color: string;
+    intervalDays: number;
+    lastCompletedAt?: string | null;
+  },
+): Promise<ChoreList> {
+  const res = await fetch(`/api/households/${encodeURIComponent(code)}/chores`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return parseJson<ChoreList>(res);
+}
+
+export async function updateChoreApi(
+  code: string,
+  choreId: string,
+  details: {
+    name?: string;
+    color?: string;
+    intervalDays?: number;
+    lastCompletedAt?: string | null;
+  },
+): Promise<ChoreList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/chores/${encodeURIComponent(choreId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(details),
+    },
+  );
+  return parseJson<ChoreList>(res);
+}
+
+export async function setChoreDoneApi(
+  code: string,
+  choreId: string,
+  done: boolean,
+  window: { from: string; to: string },
+): Promise<ChoreList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/chores/${encodeURIComponent(choreId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done, from: window.from, to: window.to }),
+    },
+  );
+  return parseJson<ChoreList>(res);
+}
+
+export async function deleteChoreApi(
+  code: string,
+  choreId: string,
+): Promise<ChoreList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/chores/${encodeURIComponent(choreId)}`,
+    { method: "DELETE" },
+  );
+  return parseJson<ChoreList>(res);
 }
 
 export async function updateItem(
