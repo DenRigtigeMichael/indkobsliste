@@ -77,6 +77,21 @@ async function main() {
     "drikke",
   );
 
+  const redone = db.setChoreDoneThisWeek(household.code, floor.id, true, window);
+  assert.equal(
+    redone?.chores.find((chore) => chore.id === floor.id)?.completions.length,
+    2,
+  );
+  const broughtBack = db.includeChoreThisWeek(household.code, floor.id, window);
+  assert.equal(
+    broughtBack?.chores.find((chore) => chore.id === floor.id)?.completions.length,
+    1,
+  );
+  assert.equal(
+    broughtBack?.chores.find((chore) => chore.id === floor.id)?.includedFrom,
+    new Date(window.from).toISOString(),
+  );
+
   const cleared = db.updateChoreDetails(household.code, floor.id, {
     lastCompletedAt: null,
   });
