@@ -504,14 +504,9 @@ export function HouseholdPlan({ code }: { code: string }) {
     schedule: scheduleChore(chore, now),
   }));
   const weekItems = scheduled
-    .filter((row) => row.schedule.onThisWeek)
-    .sort((a, b) => {
-      if (a.schedule.doneThisWeek !== b.schedule.doneThisWeek) {
-        return a.schedule.doneThisWeek ? 1 : -1;
-      }
-      return a.chore.sortOrder - b.chore.sortOrder;
-    });
-  const remaining = weekItems.filter((row) => !row.schedule.doneThisWeek).length;
+    .filter((row) => row.schedule.onThisWeek && !row.schedule.doneThisWeek)
+    .sort((a, b) => a.chore.sortOrder - b.chore.sortOrder);
+  const finishedThisWeek = scheduled.some((row) => row.schedule.doneThisWeek);
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-lg px-4 pb-12 pt-6">
@@ -556,13 +551,15 @@ export function HouseholdPlan({ code }: { code: string }) {
         </div>
         {weekItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-white/40 px-5 py-6 text-center">
-            <p className="font-medium text-pine">{t.weekEmpty}</p>
+            <p className="font-medium text-pine">
+              {finishedThisWeek ? t.weekAllDone : t.weekEmpty}
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">{t.weekEmptyHint}</p>
           </div>
         ) : (
           <>
             <p className="mb-2 text-sm text-muted-foreground">
-              {remaining === 0 ? t.weekAllDone : t.weekRemaining(remaining)}
+              {t.weekRemaining(weekItems.length)}
             </p>
             <ul className="space-y-1.5">
               {weekItems.map(({ chore, schedule }) => {
@@ -571,26 +568,16 @@ export function HouseholdPlan({ code }: { code: string }) {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void onToggle(chore, !schedule.doneThisWeek)}
-                    aria-pressed={schedule.doneThisWeek}
-                    aria-label={
-                      schedule.doneThisWeek
-                        ? t.unmarkDone(chore.name)
-                        : t.markDone(chore.name)
-                    }
-                    className={
-                      schedule.doneThisWeek
-                        ? "h-10 shrink-0 rounded-lg bg-pine px-3 text-sm font-semibold tracking-wide text-primary-foreground transition-colors disabled:opacity-60"
-                        : "h-10 shrink-0 rounded-lg border border-pine/30 bg-white/80 px-3 text-sm font-semibold text-pine transition-colors disabled:opacity-60"
-                    }
+                    onClick={() => void onToggle(chore, true)}
+                    aria-pressed={false}
+                    aria-label={t.markDone(chore.name)}
+                    className="h-10 shrink-0 rounded-lg border border-pine/30 bg-white/80 px-3 text-sm font-semibold text-pine transition-colors disabled:opacity-60"
                   >
                     {t.done}
                   </button>
                 );
                 const detail =
-                  !schedule.doneThisWeek &&
-                  schedule.daysUntilDue != null &&
-                  schedule.daysUntilDue < 0
+                  schedule.daysUntilDue != null && schedule.daysUntilDue < 0
                     ? `${intervalLabel(t, chore.intervalDays)} · ${t.statusDueAgain}`
                     : intervalLabel(t, chore.intervalDays);
                 return (
@@ -712,7 +699,10 @@ export function HouseholdPlan({ code }: { code: string }) {
           {(chores ?? []).map((chore) => {
             const schedule = scheduleChore(chore, now);
             const busy = pendingIds.has(chore.id);
-            const canMarkEarly = !schedule.onThisWeek && schedule.nextDueAt != null;
+            const canMarkEarly =
+              !schedule.doneThisWeek &&
+              !schedule.onThisWeek &&
+              schedule.nextDueAt != null;
             return (
               <li key={chore.id}>
                 <div
@@ -733,7 +723,18 @@ export function HouseholdPlan({ code }: { code: string }) {
                       {intervalLabel(t, chore.intervalDays)} · {statusLabel(t, chore, schedule)}
                     </span>
                   </button>
-                  {canMarkEarly ? (
+                  {schedule.doneThisWeek ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onToggle(chore, false)}
+                      aria-pressed
+                      aria-label={t.unmarkDone(chore.name)}
+                      className="h-9 shrink-0 rounded-lg bg-pine px-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                    >
+                      {t.done}
+                    </button>
+                  ) : canMarkEarly ? (
                     <button
                       type="button"
                       disabled={busy}

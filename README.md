@@ -33,7 +33,7 @@ npm run dev
 - **Ugens rengøring** øverst viser de pligter, der er tid til i den aktuelle uge (mandag–søndag). En pligt der er forsinket, bliver stående til den er gjort.
 - Intervallet sættes selv: hver uge, hver 14. dag, hver 3./4./6./8. uge, et eget antal dage, eller en ekstra opgave der kun skal gøres én gang.
 - Næste gang regnes fra sidste afkrydsning. **Sidst gjort** kan sættes, når I flytter en eksisterende plan ind, så sengetøj ikke står som forfaldent hvis det blev skiftet for nylig.
-- Når I trykker **Gjort**, bliver pligten stående som gjort resten af ugen og kommer igen, når intervallet er gået. Fortryd fjerner kun denne uges markering.
+- Når I trykker **Gjort**, forsvinder pligten fra ugens rengøring og kommer igen, når intervallet er gået. Under alle pligter kan markeringen fortrydes.
 - Hver pligt har en **farve**. Der er ingen kategorier.
 - Navne krypteres på samme måde som varenavne.
 
