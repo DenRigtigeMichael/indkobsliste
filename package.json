@@ -15,7 +15,7 @@
     "test:add-item": "npx tsx src/lib/add-item.test.ts",
     "test:item-note": "npx tsx src/lib/item-note.test.ts && npx tsx src/lib/item-note-migration.test.ts",
     "test:collapse": "npx tsx src/lib/aisle-collapse.test.ts",
-    "test:chores": "npx tsx src/lib/chores.test.ts && npx tsx src/lib/chores-db.test.ts"
+    "test:chores": "npx tsx src/lib/chores.test.ts && npx tsx src/lib/chores-db.test.ts && npx tsx src/lib/chore-note.test.ts && npx tsx src/lib/chore-note-migration.test.ts"
   },
   "engines": {
     "node": ">=20"

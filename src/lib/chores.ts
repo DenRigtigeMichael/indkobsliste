@@ -13,6 +13,12 @@ export const CHORE_INTERVAL_PRESETS = [7, 14, 21, 28, 42, 56, 0] as const;
 export type Chore = {
   id: string;
   name: string;
+  /**
+   * Short note. Empty when unset.
+   * On the wire and in SQLite this is "" or an enc1 ciphertext envelope, never plaintext.
+   * The client decrypts it before render.
+   */
+  note: string;
   color: string;
   /** Days between completions. `0` is a one-off extra task. */
   intervalDays: number;

@@ -176,6 +176,8 @@ export type Messages = {
   statusFinished: string;
   editChore: string;
   editChoreBody: string;
+  choreNotePlaceholder: string;
+  choreNoteHint: string;
   removeChore: string;
   removeChoreBody: string;
   removeChoreBodyNamed: (name: string) => string;
@@ -396,7 +398,9 @@ const da: Messages = {
   statusExtra: "Ekstra",
   statusFinished: "Færdig",
   editChore: "Ret pligt",
-  editChoreBody: "Ændr navn, farve, interval eller hvornår den sidst blev gjort.",
+  editChoreBody: "Ændr navn, note, farve, interval eller hvornår den sidst blev gjort.",
+  choreNotePlaceholder: "Fx husk vinduerne",
+  choreNoteHint: "Vises i lille tekst under pligten — også på ugens rengøring.",
   removeChore: "Fjern pligt?",
   removeChoreBody: "Pligten fjernes for jer begge.",
   removeChoreBodyNamed: (name) => `“${name}” fjernes for jer begge.`,
@@ -626,7 +630,9 @@ const en: Messages = {
   statusExtra: "Extra",
   statusFinished: "Finished",
   editChore: "Edit chore",
-  editChoreBody: "Change the name, color, interval, or when it was last done.",
+  editChoreBody: "Change the name, note, color, interval, or when it was last done.",
+  choreNotePlaceholder: "E.g. remember the windows",
+  choreNoteHint: "Shown in small text under the chore — including on this week’s cleaning.",
   removeChore: "Remove chore?",
   removeChoreBody: "The chore is removed for both of you.",
   removeChoreBodyNamed: (name) => `“${name}” will be removed for both of you.`,

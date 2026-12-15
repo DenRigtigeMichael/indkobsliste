@@ -26,7 +26,8 @@ import {
   type ChoreSchedule,
 } from "@/lib/chores";
 import { deriveHouseholdKey } from "@/lib/crypto-client";
-import { hydrateChores, sealItemName } from "@/lib/crypto-sync";
+import { hydrateChores, sealItemName, sealItemNote } from "@/lib/crypto-sync";
+import { ITEM_NOTE_MAX_LENGTH } from "@/lib/item-note";
 import { usePrefs, useT, type Messages } from "@/lib/i18n";
 import { clearLastHousehold, setLastHousehold } from "@/lib/last-household";
 import { householdPlanUrl } from "@/lib/site-url";
@@ -220,6 +221,7 @@ export function HouseholdPlan({ code }: { code: string }) {
 
   const [editing, setEditing] = useState<Chore | null>(null);
   const [editName, setEditName] = useState("");
+  const [editNote, setEditNote] = useState("");
   const [editInterval, setEditInterval] = useState("7");
   const [editCustomDays, setEditCustomDays] = useState("");
   const [editColor, setEditColor] = useState("teal");
@@ -411,6 +413,7 @@ export function HouseholdPlan({ code }: { code: string }) {
   function openEdit(chore: Chore) {
     setEditing(chore);
     setEditName(chore.name);
+    setEditNote(chore.note);
     setEditColor(normalizeAisleColor(chore.color));
     const preset = intervalSelectValue(chore.intervalDays);
     setEditInterval(preset);
@@ -447,6 +450,10 @@ export function HouseholdPlan({ code }: { code: string }) {
         lastCompletedAt = iso;
       }
     }
+    if (editNote.length > ITEM_NOTE_MAX_LENGTH) {
+      setFormError(t.noteTooLong(ITEM_NOTE_MAX_LENGTH));
+      return;
+    }
     const key = cryptoKeyRef.current;
     if (!key) {
       setFormError(t.choreUpdateFailed);
@@ -457,8 +464,10 @@ export function HouseholdPlan({ code }: { code: string }) {
     setSavingEdit(true);
     try {
       const sealed = await sealItemName(name, key);
+      const sealedNote = await sealItemNote(editNote, key);
       const list = await updateChoreApi(code, editing.id, {
         name: sealed,
+        note: sealedNote,
         color: editColor,
         intervalDays,
         ...(lastCompletedAt !== undefined ? { lastCompletedAt } : {}),
@@ -608,12 +617,24 @@ export function HouseholdPlan({ code }: { code: string }) {
                       style={aisleColorStyle(chore.color)}
                     >
                       {doneOnLeft ? doneButton : null}
-                      <div className="min-w-0 flex-1 text-left">
-                        <p className="truncate text-sm font-medium">{chore.name}</p>
-                        <p className="truncate text-[11px] font-medium opacity-70">
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 text-left"
+                        onClick={() => openEdit(chore)}
+                        disabled={busy}
+                      >
+                        <span className="block truncate text-sm font-medium">
+                          {chore.name}
+                        </span>
+                        {chore.note ? (
+                          <span className="mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
+                            {chore.note}
+                          </span>
+                        ) : null}
+                        <span className="block truncate text-[11px] font-medium opacity-70">
                           {detail}
-                        </p>
-                      </div>
+                        </span>
+                      </button>
                       {!doneOnLeft ? doneButton : null}
                     </div>
                   </li>
@@ -732,11 +753,20 @@ export function HouseholdPlan({ code }: { code: string }) {
                     className="min-w-0 flex-1 text-left"
                     onClick={() => openEdit(chore)}
                     disabled={busy}
-                    aria-label={t.editChoreAria(chore.name)}
+                    aria-label={
+                      chore.note
+                        ? `${t.editChoreAria(chore.name)}, ${chore.note}`
+                        : t.editChoreAria(chore.name)
+                    }
                   >
                     <span className="block truncate text-sm font-medium">
                       {chore.name}
                     </span>
+                    {chore.note ? (
+                      <span className="mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
+                        {chore.note}
+                      </span>
+                    ) : null}
                     <span className="block truncate text-[11px] font-medium opacity-70">
                       {intervalLabel(t, chore.intervalDays)} · {statusLabel(t, chore, schedule)}
                     </span>
@@ -794,6 +824,44 @@ export function HouseholdPlan({ code }: { code: string }) {
                 className="h-11"
                 disabled={savingEdit}
               />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor="edit-chore-note">{t.note}</Label>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {editNote.length}/{ITEM_NOTE_MAX_LENGTH}
+                </span>
+              </div>
+              <Input
+                id="edit-chore-note"
+                value={editNote}
+                onChange={(event) => {
+                  setEditNote(event.target.value);
+                  setFormError(null);
+                }}
+                placeholder={t.choreNotePlaceholder}
+                maxLength={ITEM_NOTE_MAX_LENGTH}
+                className="h-11"
+                disabled={savingEdit}
+                autoComplete="off"
+                enterKeyHint="done"
+              />
+              <p className="text-xs leading-snug text-muted-foreground">
+                {t.choreNoteHint}
+              </p>
+              {editNote.trim() ? (
+                <button
+                  type="button"
+                  className="text-xs font-medium text-pine underline decoration-pine/30 underline-offset-4 disabled:opacity-60"
+                  onClick={() => {
+                    setEditNote("");
+                    setFormError(null);
+                  }}
+                  disabled={savingEdit}
+                >
+                  {t.clearNote}
+                </button>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-chore-interval">{t.howOften}</Label>
