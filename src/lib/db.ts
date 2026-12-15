@@ -192,6 +192,7 @@ function migrate(db: Database.Database) {
       id TEXT PRIMARY KEY,
       household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
       name TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
       color TEXT NOT NULL,
       interval_days INTEGER NOT NULL,
       sort_order INTEGER NOT NULL DEFAULT 0,
@@ -214,6 +215,9 @@ function migrate(db: Database.Database) {
   }[];
   if (!choreCols.some((col) => col.name === "included_from")) {
     db.exec(`ALTER TABLE chores ADD COLUMN included_from TEXT`);
+  }
+  if (!choreCols.some((col) => col.name === "note")) {
+    db.exec(`ALTER TABLE chores ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
   }
 
   seedAislesIfEmpty(db);
@@ -332,6 +336,7 @@ function getDb() {
         id TEXT PRIMARY KEY,
         household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
         name TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
         color TEXT NOT NULL,
         interval_days INTEGER NOT NULL,
         sort_order INTEGER NOT NULL DEFAULT 0,
@@ -858,6 +863,8 @@ export function addItem(
 type ChoreRow = {
   id: string;
   name: string;
+  /** "" or an enc1 ciphertext envelope. Never plaintext. */
+  note: string;
   color: string;
   interval_days: number;
   sort_order: number;
@@ -889,7 +896,7 @@ function readChores(householdCode: string): Chore[] {
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT id, name, color, interval_days, sort_order, created_at, updated_at, included_from
+      `SELECT id, name, note, color, interval_days, sort_order, created_at, updated_at, included_from
        FROM chores WHERE household_code = ?
        ORDER BY sort_order ASC, created_at ASC`,
     )
@@ -912,6 +919,7 @@ function readChores(householdCode: string): Chore[] {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    note: row.note ?? "",
     color: normalizeChoreColor(row.color) ?? "default",
     intervalDays: row.interval_days,
     sortOrder: row.sort_order,
@@ -977,8 +985,8 @@ export function addChore(
   const tx = db.transaction(() => {
     db.prepare(
       `INSERT INTO chores (
-         id, household_code, name, color, interval_days, sort_order, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         id, household_code, name, note, color, interval_days, sort_order, created_at, updated_at
+       ) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?)`,
     ).run(
       id,
       household.code,
@@ -1011,6 +1019,7 @@ export function updateChoreDetails(
     color?: string;
     intervalDays?: number;
     lastCompletedAt?: string | null;
+    note?: string;
   },
 ): ChoreList | null {
   const db = getDb();
@@ -1037,6 +1046,9 @@ export function updateChoreDetails(
     throw new Error("Ugyldigt interval");
   }
 
+  const nextNote =
+    details.note !== undefined ? normalizeStoredItemNote(details.note) : undefined;
+
   let lastCompletedAt: string | null | undefined;
   if (details.lastCompletedAt !== undefined) {
     if (details.lastCompletedAt === null || details.lastCompletedAt === "") {
@@ -1049,22 +1061,29 @@ export function updateChoreDetails(
 
   const now = new Date().toISOString();
   const tx = db.transaction(() => {
-    if (name !== undefined || color !== undefined || intervalDays !== undefined) {
+    if (
+      name !== undefined ||
+      color !== undefined ||
+      intervalDays !== undefined ||
+      nextNote !== undefined
+    ) {
       const current = db
         .prepare(
-          `SELECT name, color, interval_days FROM chores WHERE id = ?`,
+          `SELECT name, color, interval_days, note FROM chores WHERE id = ?`,
         )
         .get(choreId) as {
         name: string;
         color: string;
         interval_days: number;
+        note: string;
       };
       db.prepare(
         `UPDATE chores
-         SET name = ?, color = ?, interval_days = ?, updated_at = ?
+         SET name = ?, note = ?, color = ?, interval_days = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         name ?? current.name,
+        nextNote ?? current.note ?? "",
         color ?? current.color,
         intervalDays ?? current.interval_days,
         now,

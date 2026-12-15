@@ -36,7 +36,8 @@ npm run dev
 - Når I trykker **Gjort**, forsvinder pligten fra ugens rengøring og kommer igen, når intervallet er gået. Datoen kan rettes ved at åbne pligten.
 - **Til ugen** står på enhver pligt, der ikke allerede er på ugens rengøring — også selv om den er gjort, eller intervallet ikke er nået. Den lægges på listen som ikke gjort. Bliver den ikke gjort, er den væk igen næste uge. Bliver den gjort, starter intervallet forfra.
 - Hver pligt har en **farve**. Der er ingen kategorier.
-- Navne krypteres på samme måde som varenavne.
+- En pligt kan have en kort note. Den vises under navnet på pligten og på ugens rengøring.
+- Navne og noter krypteres på samme måde som varenavne.
 
 ## Afdelinger (kategorier)
 
@@ -99,7 +100,7 @@ DATABASE_PATH=./data/indkobsliste.db npm start
 
 ## Kryptering (client-side)
 
-- Varenavne, noter på varer og rengøringspligter krypteres i browseren med **AES-GCM** før de gemmes.
+- Varenavne, noter på varer og pligter, og rengøringspligtnavne krypteres i browseren med **AES-GCM** før de gemmes.
 - Nøglen udledes med **PBKDF2** fra husstandskoden + et per-husstand `crypto_salt` (server) + app-pepper.
 - SQLite gemmer ciphertext (`enc1.<iv>.<ciphertext>`); udvikler/host ser ikke plaintext varenavne eller noter i DB-dumps. En tom note gemmes som tom streng. Noter er højst 120 tegn.
 - Første load af gamle plaintext-lister migrerer automatisk (client encrypt + rewrite).

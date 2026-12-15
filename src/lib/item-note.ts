@@ -1,5 +1,5 @@
 /**
- * Item notes are short shopping hints ("den økologiske", "2 pakker, til lørdag").
+ * Short notes on grocery items and household chores.
  * The client encrypts them with the same AES-GCM envelope as item names.
  * SQLite and the API only ever store "" or an enc1 envelope — never plaintext.
  */

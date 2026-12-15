@@ -24,6 +24,8 @@ export async function PATCH(request: Request, { params }: Params) {
       color?: string;
       intervalDays?: number;
       lastCompletedAt?: string | null;
+      /** Ciphertext envelope, "" to clear, or null to clear. Never plaintext. */
+      note?: string | null;
       done?: boolean;
       includeThisWeek?: boolean;
       from?: string;
@@ -66,11 +68,13 @@ export async function PATCH(request: Request, { params }: Params) {
       return badRequest("Vælg hvor ofte pligten skal komme igen.");
     }
 
+    const hasNote = typeof body.note === "string" || body.note === null;
     const hasEdit =
       name !== undefined ||
       body.color !== undefined ||
       body.intervalDays !== undefined ||
-      "lastCompletedAt" in body;
+      "lastCompletedAt" in body ||
+      hasNote;
     if (!hasEdit) return badRequest("Ingen gyldig ændring angivet.");
 
     const list = updateChoreDetails(code, id, {
@@ -81,6 +85,12 @@ export async function PATCH(request: Request, { params }: Params) {
           ? normalizeIntervalDays(body.intervalDays) ?? undefined
           : undefined,
       lastCompletedAt: "lastCompletedAt" in body ? body.lastCompletedAt : undefined,
+      note:
+        body.note === null
+          ? ""
+          : typeof body.note === "string"
+            ? body.note
+            : undefined,
     });
     if (!list) {
       return NextResponse.json(
@@ -97,7 +107,8 @@ export async function PATCH(request: Request, { params }: Params) {
       message === "Ugyldig farve" ||
       message === "Ugyldigt interval" ||
       message === "Pligtnavn mangler" ||
-      message === "Pligtnavn er for langt"
+      message === "Pligtnavn er for langt" ||
+      message === "Noten er ugyldig"
     ) {
       return badRequest("Ændringen kunne ikke gemmes.");
     }

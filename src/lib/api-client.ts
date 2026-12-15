@@ -156,6 +156,7 @@ export async function updateChoreApi(
     color?: string;
     intervalDays?: number;
     lastCompletedAt?: string | null;
+    note?: string;
   },
 ): Promise<ChoreList> {
   const res = await fetch(
