@@ -19,7 +19,13 @@ import {
   updateItem,
 } from "@/lib/api-client";
 import { deriveHouseholdKey } from "@/lib/crypto-client";
-import { hydrateHousehold, openItem, sealItemName } from "@/lib/crypto-sync";
+import {
+  hydrateHousehold,
+  openItem,
+  sealItemName,
+  sealItemNote,
+} from "@/lib/crypto-sync";
+import { ITEM_NOTE_MAX_LENGTH } from "@/lib/item-note";
 import { useT } from "@/lib/i18n";
 import { isAlreadyOnTodaysList } from "@/lib/today-list";
 import type { AisleDef, Household, Item } from "@/lib/types";
@@ -110,6 +116,8 @@ export function GroceryList({ code }: { code: string }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [editName, setEditName] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
   const [editAisle, setEditAisle] = useState("Grønt");
   const [savingEdit, setSavingEdit] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -285,7 +293,9 @@ export function GroceryList({ code }: { code: string }) {
     try {
       const updated = await setItemChecked(code, item.id, checked);
       const key = cryptoKeyRef.current;
-      const opened = key ? await openItem(updated, key) : { ...updated, name: item.name };
+      const opened = key
+        ? await openItem(updated, key)
+        : { ...updated, name: item.name, note: item.note };
       setHousehold((prev) =>
         prev
           ? {
@@ -346,7 +356,14 @@ export function GroceryList({ code }: { code: string }) {
   function openEdit(item: Item) {
     setEditingItem(item);
     setEditName(item.name);
+    setEditNote(item.note);
     setEditAisle(item.aisle);
+    setEditError(null);
+  }
+
+  function closeEdit() {
+    setEditingItem(null);
+    setEditError(null);
   }
 
   async function saveEdit(event: React.FormEvent) {
@@ -357,16 +374,23 @@ export function GroceryList({ code }: { code: string }) {
       setActionError(t.saveFailed);
       return;
     }
+    if (editNote.length > ITEM_NOTE_MAX_LENGTH) {
+      setEditError(t.noteTooLong(ITEM_NOTE_MAX_LENGTH));
+      return;
+    }
     setActionError(null);
+    setEditError(null);
     setSavingEdit(true);
     markPending(editingItem.id, true);
     try {
       const sealed = await sealItemName(editName, key);
+      const sealedNote = await sealItemNote(editNote, key);
       await updateItem(code, editingItem.id, {
         name: sealed,
         aisle: editAisle,
+        note: sealedNote,
       });
-      setEditingItem(null);
+      closeEdit();
       setOpenAisles((prev) => expandAisle(prev, editAisle));
       await load({ silent: true });
     } catch (err) {
@@ -556,7 +580,7 @@ export function GroceryList({ code }: { code: string }) {
       <Dialog
         open={editingItem !== null}
         onOpenChange={(open) => {
-          if (!open) setEditingItem(null);
+          if (!open) closeEdit();
         }}
       >
         <DialogContent className="max-w-sm">
@@ -575,6 +599,52 @@ export function GroceryList({ code }: { code: string }) {
                 disabled={savingEdit}
               />
             </div>
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor="edit-note">{t.note}</Label>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {editNote.length}/{ITEM_NOTE_MAX_LENGTH}
+                </span>
+              </div>
+              <Input
+                id="edit-note"
+                value={editNote}
+                onChange={(e) => {
+                  setEditNote(e.target.value);
+                  setEditError(null);
+                }}
+                placeholder={t.notePlaceholder}
+                maxLength={ITEM_NOTE_MAX_LENGTH}
+                className="h-11"
+                disabled={savingEdit}
+                autoComplete="off"
+                enterKeyHint="done"
+              />
+              <p className="text-xs leading-snug text-muted-foreground">
+                {t.noteHint}
+              </p>
+              {editNote.trim() ? (
+                <button
+                  type="button"
+                  className="text-xs font-medium text-pine underline decoration-pine/30 underline-offset-4 disabled:opacity-60"
+                  onClick={() => {
+                    setEditNote("");
+                    setEditError(null);
+                  }}
+                  disabled={savingEdit}
+                >
+                  {t.clearNote}
+                </button>
+              ) : null}
+            </div>
+            {editError ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-overdue px-3 py-2 text-sm text-overdue-fg"
+              >
+                {editError}
+              </p>
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="edit-aisle">{t.aisle}</Label>
               <Select
@@ -602,7 +672,7 @@ export function GroceryList({ code }: { code: string }) {
                 type="button"
                 variant="secondary"
                 className="flex-1"
-                onClick={() => setEditingItem(null)}
+                onClick={closeEdit}
                 disabled={savingEdit}
               >
                 {t.cancel}

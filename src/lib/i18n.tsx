@@ -83,6 +83,11 @@ export type Messages = {
   editItem: string;
   editItemBody: string;
   name: string;
+  note: string;
+  notePlaceholder: string;
+  noteHint: string;
+  noteTooLong: (max: number) => string;
+  clearNote: string;
   cancel: string;
   save: string;
   saving: string;
@@ -289,8 +294,13 @@ const da: Messages = {
   switchHousehold: "Skift husstand",
 
   editItem: "Ret vare",
-  editItemBody: "Ændr navn eller flyt til en anden afdeling.",
+  editItemBody: "Ændr navn eller note, eller flyt varen til en anden afdeling.",
   name: "Navn",
+  note: "Note",
+  notePlaceholder: "Fx den økologiske",
+  noteHint: "Vises i lille tekst under varen — også på dagens køb.",
+  noteTooLong: (max) => `Noten må højst være ${max} tegn.`,
+  clearNote: "Fjern note",
   cancel: "Annuller",
   save: "Gem",
   saving: "Gemmer…",
@@ -406,7 +416,7 @@ const da: Messages = {
     "Farverne bygger på tiden mellem jeres «købt»-afkrydsninger på samme vare. Når det typiske interval er gået igen, fremhæves varen: blød gul når det snart er tid, varmere farve når I bør købe nu. Der skal mindst to tidligere køb til, før farven kan læres.",
   privacyTitle: "Privatliv",
   privacyBody:
-    "Varenavne og rengøringspligter krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse med — koden i linket er stadig hemmeligheden.",
+    "Varenavne, noter og rengøringspligter krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse med — koden i linket er stadig hemmeligheden.",
   disclaimerTitle: "Brug på eget ansvar",
   disclaimerBody:
     "Privat værktøj til husstanden — ikke en professionel tjeneste. Brug på eget ansvar; ingen garanti.",
@@ -515,8 +525,13 @@ const en: Messages = {
   switchHousehold: "Switch household",
 
   editItem: "Edit item",
-  editItemBody: "Change the name or move it to another aisle.",
+  editItemBody: "Change the name or note, or move the item to another aisle.",
   name: "Name",
+  note: "Note",
+  notePlaceholder: "E.g. the organic one",
+  noteHint: "Shown in small text under the item — including on today’s list.",
+  noteTooLong: (max) => `A note can be at most ${max} characters.`,
+  clearNote: "Remove note",
   cancel: "Cancel",
   save: "Save",
   saving: "Saving…",
@@ -630,7 +645,7 @@ const en: Messages = {
     "Colors are based on the time between your «bought» checkmarks on the same item. When that usual interval has elapsed again, the item is highlighted: soft yellow when due soon, a warmer tint when you should buy now. At least two past purchases are needed before a color can be learned.",
   privacyTitle: "Privacy",
   privacyBody:
-    "Item names and cleaning chores are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read along — the code in the link is still the secret.",
+    "Item names, notes, and cleaning chores are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read along — the code in the link is still the secret.",
   disclaimerTitle: "Use at your own risk",
   disclaimerBody:
     "A private household tool — not a professional service. Use at your own risk; no warranty.",

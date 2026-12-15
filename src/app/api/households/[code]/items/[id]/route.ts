@@ -19,6 +19,8 @@ export async function PATCH(request: Request, { params }: Params) {
       checked?: boolean;
       aisle?: string;
       name?: string;
+      /** Ciphertext envelope, "" to clear, or null to clear. Never plaintext. */
+      note?: string | null;
       move?: "up" | "down";
     };
 
@@ -33,7 +35,12 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json(household);
     }
 
-    if (typeof body.name === "string" || typeof body.aisle === "string") {
+    const hasNote = typeof body.note === "string" || body.note === null;
+    if (
+      typeof body.name === "string" ||
+      typeof body.aisle === "string" ||
+      hasNote
+    ) {
       const aisleNorm =
         typeof body.aisle === "string" ? normalizeAisle(body.aisle) : undefined;
       if (typeof body.aisle === "string" && !aisleNorm) {
@@ -45,6 +52,12 @@ export async function PATCH(request: Request, { params }: Params) {
       const item = updateItemDetails(code, id, {
         name: body.name,
         aisle: aisleNorm ?? undefined,
+        note:
+          body.note === null
+            ? ""
+            : typeof body.note === "string"
+              ? body.note
+              : undefined,
       });
       if (!item) {
         return NextResponse.json(

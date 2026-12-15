@@ -22,7 +22,7 @@ npm run dev
 1. **Opret fælles liste** på forsiden — I får en husstandskode (fx `7K2M9P`).
 2. Del **koden eller linket** `/h/KODE` med din partner.
 3. Begge ser samme liste. Afkrydsninger synkroniseres ca. hvert 2. sekund.
-4. Træk-og-slip for at sortere inden for afdelingen, tryk på navnet for at rette/skifte afdeling, eller fjern med skraldespanden — rækkefølgen gemmes og synces.
+4. Træk-og-slip for at sortere inden for afdelingen, tryk på navnet for at rette, skrive en kort note eller skifte afdeling, eller fjern med skraldespanden — rækkefølgen gemmes og synces. Noten vises under navnet i afdelingen og på dagens køb.
 5. Når en vare markeres købt, gemmes tidspunktet. Efter mindst to køb estimeres typisk interval (median). Når tiden er gået, **fremhæves varen med farve** (gul ≈ snart, koral ≈ bør købes). Afkryds/fjern flueben pr. vare via checkbox — varerne bliver på listen.
 6. **Husholdning** (`/husholdning`) er rengøringsplanen for samme husstand. Linket ligger under titlen på indkøbslisten.
 
@@ -99,9 +99,9 @@ DATABASE_PATH=./data/indkobsliste.db npm start
 
 ## Kryptering (client-side)
 
-- Varenavne og rengøringspligter krypteres i browseren med **AES-GCM** før de gemmes.
+- Varenavne, noter på varer og rengøringspligter krypteres i browseren med **AES-GCM** før de gemmes.
 - Nøglen udledes med **PBKDF2** fra husstandskoden + et per-husstand `crypto_salt` (server) + app-pepper.
-- SQLite gemmer ciphertext (`enc1.<iv>.<ciphertext>`); udvikler/host ser ikke plaintext varenavne i DB-dumps.
+- SQLite gemmer ciphertext (`enc1.<iv>.<ciphertext>`); udvikler/host ser ikke plaintext varenavne eller noter i DB-dumps. En tom note gemmes som tom streng. Noter er højst 120 tegn.
 - Første load af gamle plaintext-lister migrerer automatisk (client encrypt + rewrite).
 - Afdelingsnavne (fælles katalog) er stadig plaintext — de er ikke husstands-hemmeligheder.
 - **Begrænsning:** alle med husstandskoden (inkl. koden i URL `/h/KODE`) kan dekryptere. Kryptering beskytter mod DB-adgang uden koden, ikke mod dem der har linket.

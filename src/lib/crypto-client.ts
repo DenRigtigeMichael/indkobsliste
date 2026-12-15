@@ -1,5 +1,6 @@
 /**
- * Client-side AES-GCM encryption for item names.
+ * Client-side AES-GCM encryption for household secrets
+ * (item names, item notes, chore names).
  * Key is derived from household code + per-household salt (from server).
  * Envelope: enc1.<base64url(iv)>.<base64url(ciphertext+tag)>
  */
@@ -123,18 +124,31 @@ export async function decryptItemName(
   return new TextDecoder().decode(plainBuf);
 }
 
-/** Decrypt household item names; leave plaintext as-is (pre-migration). */
+/** Decrypt item names and optional notes; leave plaintext names as-is (pre-migration). */
 export async function decryptHouseholdItems<
-  T extends { name: string },
+  T extends { name: string; note?: string },
 >(items: T[], key: CryptoKey): Promise<T[]> {
   return Promise.all(
     items.map(async (item) => {
-      if (!isEncryptedName(item.name)) return item;
+      let name = item.name;
+      if (isEncryptedName(item.name)) {
+        try {
+          name = await decryptItemName(item.name, key);
+        } catch {
+          name = "…";
+        }
+      }
+
+      const storedNote = item.note;
+      if (!storedNote || !isEncryptedName(storedNote)) {
+        return name === item.name ? item : { ...item, name };
+      }
+
       try {
-        const name = await decryptItemName(item.name, key);
-        return { ...item, name };
+        const note = await decryptItemName(storedNote, key);
+        return { ...item, name, note };
       } catch {
-        return { ...item, name: "…" };
+        return { ...item, name, note: "…" };
       }
     }),
   );
