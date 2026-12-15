@@ -12,6 +12,12 @@ export type Item = {
   id: string;
   householdId: string;
   name: string;
+  /**
+   * Short shopping note. Empty when unset.
+   * On the wire and in SQLite this is "" or an enc1 ciphertext envelope, never plaintext.
+   * The client decrypts it before render.
+   */
+  note: string;
   aisle: string;
   checked: boolean;
   sortOrder: number;

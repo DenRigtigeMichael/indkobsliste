@@ -16,6 +16,7 @@ async function main() {
   const milk = addItem(home.code, "enc1.milk", "Grønt");
   assert.ok(milk);
   assert.equal(milk.checked, true);
+  assert.equal(milk.note, "");
   assert.equal(milk.aisle, "Grønt");
   assert.equal(milk.purchaseCount, 0);
   assert.equal(milk.householdId, home.code);

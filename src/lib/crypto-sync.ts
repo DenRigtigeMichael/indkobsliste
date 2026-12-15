@@ -4,11 +4,12 @@ import {
   encryptItemName,
   isEncryptedName,
 } from "./crypto-client";
+import { ITEM_NOTE_MAX_LENGTH } from "./item-note";
 import type { Chore } from "./chores";
 import type { Household, Item } from "./types";
 import { updateChoreApi, updateItem } from "./api-client";
 
-/** Decrypt item names for UI; queue rewrite of legacy plaintext names. */
+/** Decrypt item names and notes for UI; queue rewrite of legacy plaintext names. */
 export async function hydrateHousehold(
   household: Household,
   key: CryptoKey,
@@ -83,6 +84,19 @@ export async function sealItemName(
   return encryptItemName(plaintext.trim(), key);
 }
 
+/** Encrypt a note. An empty note stays "" so the server never stores a ciphertext of nothing. */
+export async function sealItemNote(
+  plaintext: string,
+  key: CryptoKey,
+): Promise<string> {
+  const trimmed = plaintext.trim();
+  if (!trimmed) return "";
+  if (trimmed.length > ITEM_NOTE_MAX_LENGTH) {
+    throw new Error("Noten er for lang");
+  }
+  return encryptItemName(trimmed, key);
+}
+
 export async function openItemName(
   stored: string,
   key: CryptoKey,
@@ -92,5 +106,6 @@ export async function openItemName(
 }
 
 export async function openItem(item: Item, key: CryptoKey): Promise<Item> {
-  return { ...item, name: await openItemName(item.name, key) };
+  const [opened] = await decryptHouseholdItems([item], key);
+  return opened ?? item;
 }

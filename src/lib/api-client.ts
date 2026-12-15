@@ -216,7 +216,7 @@ export async function deleteChoreApi(
 export async function updateItem(
   code: string,
   itemId: string,
-  details: { name?: string; aisle?: string },
+  details: { name?: string; aisle?: string; note?: string },
 ): Promise<Item> {
   const res = await fetch(
     `/api/households/${encodeURIComponent(code)}/items/${encodeURIComponent(itemId)}`,

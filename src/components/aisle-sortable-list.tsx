@@ -74,7 +74,7 @@ function ItemRowContent({
 
   return (
     <div
-      className={`flex h-12 items-center gap-2 rounded-xl border px-2 backdrop-blur-sm ${rowHighlight(item)} ${
+      className={`flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5 backdrop-blur-sm ${rowHighlight(item)} ${
         isDragging ? "shadow-md ring-1 ring-pine/20" : ""
       }`}
       title={cueLabel}
@@ -97,7 +97,7 @@ function ItemRowContent({
 
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        className="flex min-w-0 flex-1 flex-col items-stretch justify-center text-left"
         onClick={onEdit}
         disabled={busy}
       >
@@ -110,6 +110,11 @@ function ItemRowContent({
         >
           {item.name}
         </span>
+        {item.note ? (
+          <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">
+            {item.note}
+          </span>
+        ) : null}
         {cueLabel ? <span className="sr-only">{cueLabel}</span> : null}
       </button>
 

@@ -26,6 +26,7 @@ import {
   type Chore,
   type ChoreList,
 } from "./chores";
+import { normalizeStoredItemNote } from "./item-note";
 import type { AisleDef, Household, Item } from "./types";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -49,12 +50,17 @@ type ItemRow = {
   id: string;
   household_code: string;
   name: string;
+  /** "" or an enc1 ciphertext envelope. Never plaintext. */
+  note: string;
   aisle: string;
   checked: number;
   sort_order: number;
   created_at: string;
   updated_at: string;
 };
+
+const ITEM_COLUMNS =
+  "id, household_code, name, note, aisle, checked, sort_order, created_at, updated_at";
 
 type AisleRow = {
   id: string;
@@ -126,6 +132,10 @@ function migrate(db: Database.Database) {
     db.exec(
       `ALTER TABLE items ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`,
     );
+  }
+
+  if (!names.has("note")) {
+    db.exec(`ALTER TABLE items ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
   }
 
   db.exec(`
@@ -280,6 +290,7 @@ function getDb() {
         id TEXT PRIMARY KEY,
         household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
         name TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
         aisle TEXT NOT NULL,
         checked INTEGER NOT NULL DEFAULT 0,
         sort_order INTEGER NOT NULL DEFAULT 0,
@@ -705,6 +716,7 @@ function mapItem(row: ItemRow): Item {
     id: row.id,
     householdId: row.household_code,
     name: row.name,
+    note: row.note ?? "",
     aisle,
     checked: row.checked === 1,
     sortOrder: row.sort_order ?? 0,
@@ -739,7 +751,7 @@ function withAisles(
 function getItemRow(itemId: string, householdCode: string): ItemRow | undefined {
   return getDb()
     .prepare(
-      `SELECT id, household_code, name, aisle, checked, sort_order, created_at, updated_at
+      `SELECT ${ITEM_COLUMNS}
        FROM items WHERE id = ? AND household_code = ?`,
     )
     .get(itemId, householdCode) as ItemRow | undefined;
@@ -799,7 +811,7 @@ export function getHousehold(code: string): Household | null {
 
   const rows = db
     .prepare(
-      `SELECT id, household_code, name, aisle, checked, sort_order, created_at, updated_at
+      `SELECT ${ITEM_COLUMNS}
        FROM items WHERE household_code = ?`,
     )
     .all(normalized) as ItemRow[];
@@ -835,8 +847,8 @@ export function addItem(
   // list. No purchase row here: a purchase is recorded only when an
   // unchecked item is marked bought in setItemChecked.
   db.prepare(
-    `INSERT INTO items (id, household_code, name, aisle, checked, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
+    `INSERT INTO items (id, household_code, name, note, aisle, checked, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, '', ?, 1, ?, ?, ?)`,
   ).run(id, household.code, trimmed, aisle, sortOrder, now, now);
 
   const row = getItemRow(id, household.code);
@@ -1229,7 +1241,7 @@ export function moveItemWithinAisle(
 
   const siblings = db
     .prepare(
-      `SELECT id, household_code, name, aisle, checked, sort_order, created_at, updated_at
+      `SELECT ${ITEM_COLUMNS}
        FROM items WHERE household_code = ? AND aisle = ?
        ORDER BY sort_order ASC, created_at ASC`,
     )
@@ -1322,7 +1334,7 @@ export function setItemAisle(
 export function updateItemDetails(
   code: string,
   itemId: string,
-  details: { name?: string; aisle?: string },
+  details: { name?: string; aisle?: string; note?: string },
 ): Item | null {
   const db = getDb();
   const household = getHousehold(code);
@@ -1338,6 +1350,12 @@ export function updateItemDetails(
   if (!nextName) throw new Error("Varenavn mangler");
   if (nextName.length > 2000) throw new Error("Varenavn er for langt");
 
+  // Note is "" or an enc1 envelope. Reject plaintext before it can be written.
+  const nextNote =
+    details.note !== undefined
+      ? normalizeStoredItemNote(details.note)
+      : (existing.note ?? "");
+
   const currentAisle =
     normalizeAisle(existing.aisle) ?? defaultAisle();
   const nextAisle = details.aisle ?? currentAisle;
@@ -1347,8 +1365,8 @@ export function updateItemDetails(
     : existing.sort_order;
 
   db.prepare(
-    `UPDATE items SET name = ?, aisle = ?, sort_order = ?, updated_at = ? WHERE id = ?`,
-  ).run(nextName, nextAisle, sortOrder, now, itemId);
+    `UPDATE items SET name = ?, note = ?, aisle = ?, sort_order = ?, updated_at = ? WHERE id = ?`,
+  ).run(nextName, nextNote, nextAisle, sortOrder, now, itemId);
 
   const row = getItemRow(itemId, household.code);
   return row ? mapItem(row) : null;
