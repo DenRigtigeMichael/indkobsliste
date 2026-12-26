@@ -53,16 +53,16 @@ export function DagensKoeb({ items, aisles, pendingIds, onToggle }: Props) {
           return (
             <li key={item.id}>
               <div
-                className="flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5"
+                className="list-entry-row flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5"
                 style={aisleColorStyle(color)}
               >
                 {boughtOnLeft ? bought : null}
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-sm font-medium">
+                  <span className="list-entry-name block truncate text-sm font-medium">
                     {item.name}
                   </span>
                   {item.note ? (
-                    <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">
+                    <span className="list-entry-note mt-0.5 line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">
                       {item.note}
                     </span>
                   ) : null}
