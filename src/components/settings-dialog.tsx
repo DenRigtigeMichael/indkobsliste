@@ -75,30 +75,6 @@ export function SettingsGear({
 
         <div className="space-y-5 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t.handedness}</legend>
-            <p className="text-xs text-muted-foreground">{t.handednessHint}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["left", t.leftHanded],
-                  ["right", t.rightHanded],
-                ] as [Handedness, string][]
-              ).map(([value, label]) => (
-                <Button
-                  key={value}
-                  type="button"
-                  variant={handedness === value ? "default" : "outline"}
-                  className="h-11"
-                  aria-pressed={handedness === value}
-                  onClick={() => setHandedness(value)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t.largeText}</legend>
             <p className="text-xs text-muted-foreground">{t.largeTextHint}</p>
             <div className="grid grid-cols-2 gap-2">
@@ -120,6 +96,30 @@ export function SettingsGear({
               >
                 {t.largeTextLarge}
               </Button>
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t.handedness}</legend>
+            <p className="text-xs text-muted-foreground">{t.handednessHint}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["left", t.leftHanded],
+                  ["right", t.rightHanded],
+                ] as [Handedness, string][]
+              ).map(([value, label]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={handedness === value ? "default" : "outline"}
+                  className="h-11"
+                  aria-pressed={handedness === value}
+                  onClick={() => setHandedness(value)}
+                >
+                  {label}
+                </Button>
+              ))}
             </div>
           </fieldset>
 

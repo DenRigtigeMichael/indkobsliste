@@ -31,7 +31,6 @@ import { ITEM_NOTE_MAX_LENGTH } from "@/lib/item-note";
 import { usePrefs, useT, type Messages } from "@/lib/i18n";
 import { clearLastHousehold, setLastHousehold } from "@/lib/last-household";
 import { householdPlanUrl } from "@/lib/site-url";
-import { LargeTextToggle } from "@/components/large-text-toggle";
 import { SettingsGear } from "@/components/settings-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -541,9 +540,8 @@ export function HouseholdPlan({ code }: { code: string }) {
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-lg px-4 pb-12 pt-6">
-      <header className="brand-in relative mb-6 pr-24">
-        <div className="absolute right-0 top-0 flex items-center">
-          <LargeTextToggle />
+      <header className="brand-in relative mb-6 pr-12">
+        <div className="absolute right-0 top-0">
           <SettingsGear
             household={{
               code,

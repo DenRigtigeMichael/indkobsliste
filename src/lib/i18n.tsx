@@ -199,8 +199,6 @@ export type Messages = {
   largeTextHint: string;
   largeTextNormal: string;
   largeTextLarge: string;
-  largeTextOn: string;
-  largeTextOff: string;
   cadenceTitle: string;
   cadenceBody: string;
   privacyTitle: string;
@@ -431,8 +429,6 @@ const da: Messages = {
     "Gør varenavne og pligtnavne større på denne telefon. Resten af skærmen bliver som den er.",
   largeTextNormal: "Normal",
   largeTextLarge: "Stor",
-  largeTextOn: "Slå stor tekst fra",
-  largeTextOff: "Slå stor tekst til",
   cadenceTitle: "Tid til at købe igen",
   cadenceBody:
     "Farverne bygger på tiden mellem jeres «købt»-afkrydsninger på samme vare. Når det typiske interval er gået igen, fremhæves varen: blød gul når det snart er tid, varmere farve når I bør købe nu. Der skal mindst to tidligere køb til, før farven kan læres.",
@@ -669,8 +665,6 @@ const en: Messages = {
     "Makes item and chore names larger on this phone. The rest of the screen stays as it is.",
   largeTextNormal: "Normal",
   largeTextLarge: "Large",
-  largeTextOn: "Turn large text off",
-  largeTextOff: "Turn large text on",
   cadenceTitle: "Time to buy again",
   cadenceBody:
     "Colors are based on the time between your «bought» checkmarks on the same item. When that usual interval has elapsed again, the item is highlighted: soft yellow when due soon, a warmer tint when you should buy now. At least two past purchases are needed before a color can be learned.",
