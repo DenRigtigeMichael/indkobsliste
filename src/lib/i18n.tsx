@@ -5,18 +5,23 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
+  LARGE_TEXT_KEY,
   type Handedness,
   type Locale,
+  applyLargeText,
   readStoredHandedness,
+  readStoredLargeText,
   readStoredLocale,
   resolveLocale,
   writeStoredHandedness,
+  writeStoredLargeText,
   writeStoredLocale,
 } from "./preferences";
 
@@ -190,6 +195,12 @@ export type Messages = {
   languageHint: string;
   danish: string;
   english: string;
+  largeText: string;
+  largeTextHint: string;
+  largeTextNormal: string;
+  largeTextLarge: string;
+  largeTextOn: string;
+  largeTextOff: string;
   cadenceTitle: string;
   cadenceBody: string;
   privacyTitle: string;
@@ -338,7 +349,7 @@ const da: Messages = {
 
   settings: "Indstillinger",
   settingsTitle: "Indstillinger",
-  settingsBody: "Sprog og layout på denne enhed.",
+  settingsBody: "Sprog, tekststørrelse og layout på denne enhed.",
   handedness: "Hånd",
   handednessHint:
     "Placér «Købt» og «Gjort» til venstre eller højre.",
@@ -415,6 +426,13 @@ const da: Messages = {
     "Vælges pr. enhed. Uden valg følger standardsproget hostnavnet (householdlist.eu = engelsk).",
   danish: "Dansk",
   english: "English",
+  largeText: "Stor tekst",
+  largeTextHint:
+    "Gør varenavne og pligtnavne større på denne telefon. Resten af skærmen bliver som den er.",
+  largeTextNormal: "Normal",
+  largeTextLarge: "Stor",
+  largeTextOn: "Slå stor tekst fra",
+  largeTextOff: "Slå stor tekst til",
   cadenceTitle: "Tid til at købe igen",
   cadenceBody:
     "Farverne bygger på tiden mellem jeres «købt»-afkrydsninger på samme vare. Når det typiske interval er gået igen, fremhæves varen: blød gul når det snart er tid, varmere farve når I bør købe nu. Der skal mindst to tidligere køb til, før farven kan læres.",
@@ -571,7 +589,7 @@ const en: Messages = {
 
   settings: "Settings",
   settingsTitle: "Settings",
-  settingsBody: "Language and layout on this device.",
+  settingsBody: "Language, text size, and layout on this device.",
   handedness: "Handedness",
   handednessHint: "Place «Bought» and «Done» on the left or right.",
   openHousehold: "Housekeeping",
@@ -646,6 +664,13 @@ const en: Messages = {
     "Per device. With no choice, the hostname sets the default (householdlist.eu = English).",
   danish: "Dansk",
   english: "English",
+  largeText: "Large text",
+  largeTextHint:
+    "Makes item and chore names larger on this phone. The rest of the screen stays as it is.",
+  largeTextNormal: "Normal",
+  largeTextLarge: "Large",
+  largeTextOn: "Turn large text off",
+  largeTextOff: "Turn large text on",
   cadenceTitle: "Time to buy again",
   cadenceBody:
     "Colors are based on the time between your «bought» checkmarks on the same item. When that usual interval has elapsed again, the item is highlighted: soft yellow when due soon, a warmer tint when you should buy now. At least two past purchases are needed before a color can be learned.",
@@ -700,6 +725,8 @@ type PrefsContextValue = {
   setLocale: (locale: Locale) => void;
   handedness: Handedness;
   setHandedness: (hand: Handedness) => void;
+  largeText: boolean;
+  setLargeText: (enabled: boolean) => void;
   t: Messages;
 };
 
@@ -711,6 +738,7 @@ function subscribeStorage(onStore: () => void) {
     if (
       event.key === "indkobsliste.locale" ||
       event.key === "indkobsliste.handedness" ||
+      event.key === LARGE_TEXT_KEY ||
       event.key === null
     ) {
       onStore();
@@ -728,12 +756,20 @@ function getHandSnapshot(): Handedness {
   return readStoredHandedness();
 }
 
+function getLargeTextSnapshot(): boolean {
+  return readStoredLargeText();
+}
+
 function getServerSnapshotLocale(): Locale {
   return "da";
 }
 
 function getServerSnapshotHand(): Handedness {
   return "right";
+}
+
+function getServerSnapshotLargeText(): boolean {
+  return false;
 }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
@@ -747,17 +783,32 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     getHandSnapshot,
     getServerSnapshotHand,
   );
+  const largeTextFromStore = useSyncExternalStore(
+    subscribeStorage,
+    getLargeTextSnapshot,
+    getServerSnapshotLargeText,
+  );
 
   // Local overrides so UI updates immediately on same-tab writes
   const [localeOverride, setLocaleOverride] = useState<Locale | null>(null);
   const [handOverride, setHandOverride] = useState<Handedness | null>(null);
+  const [largeTextOverride, setLargeTextOverride] = useState<boolean | null>(
+    null,
+  );
 
   const locale = localeOverride ?? localeFromStore;
   const handedness = handOverride ?? handFromStore;
+  const largeText = largeTextOverride ?? largeTextFromStore;
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  // Re-apply from storage so hydration (server snapshot is off) and Strict Mode
+  // remounts do not wipe the attribute the boot script set before first paint.
+  useLayoutEffect(() => {
+    applyLargeText(largeTextOverride ?? readStoredLargeText());
+  }, [largeText, largeTextOverride]);
 
   const setLocale = useCallback((next: Locale) => {
     writeStoredLocale(next);
@@ -772,15 +823,23 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setHandOverride(next);
   }, []);
 
+  const setLargeText = useCallback((next: boolean) => {
+    writeStoredLargeText(next);
+    applyLargeText(next);
+    setLargeTextOverride(next);
+  }, []);
+
   const value = useMemo<PrefsContextValue>(
     () => ({
       locale,
       setLocale,
       handedness,
       setHandedness,
+      largeText,
+      setLargeText,
       t: DICTS[locale],
     }),
-    [handedness, locale, setHandedness, setLocale],
+    [handedness, largeText, locale, setHandedness, setLargeText, setLocale],
   );
 
   return (

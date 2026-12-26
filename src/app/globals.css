@@ -244,4 +244,25 @@
       animation: none;
     }
   }
+
+  /* Large text: enlarge item/chore names (and notes) only. Chrome stays compact. */
+  html[data-large-text="on"] .list-entry-name {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-large-text="on"] .list-entry-note {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  html[data-large-text="on"] .list-entry-row {
+    min-height: 3.25rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
 }

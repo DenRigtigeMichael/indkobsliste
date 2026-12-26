@@ -29,7 +29,8 @@ export function SettingsGear({
   household?: HouseholdSettings;
 }) {
   const router = useRouter();
-  const { t, locale, setLocale, handedness, setHandedness } = usePrefs();
+  const { t, locale, setLocale, handedness, setHandedness, largeText, setLargeText } =
+    usePrefs();
   const [copied, setCopied] = useState(false);
   const [shareExpanded, setShareExpanded] = useState(false);
 
@@ -94,6 +95,31 @@ export function SettingsGear({
                   {label}
                 </Button>
               ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t.largeText}</legend>
+            <p className="text-xs text-muted-foreground">{t.largeTextHint}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={!largeText ? "default" : "outline"}
+                className="h-11"
+                aria-pressed={!largeText}
+                onClick={() => setLargeText(false)}
+              >
+                {t.largeTextNormal}
+              </Button>
+              <Button
+                type="button"
+                variant={largeText ? "default" : "outline"}
+                className="h-11"
+                aria-pressed={largeText}
+                onClick={() => setLargeText(true)}
+              >
+                {t.largeTextLarge}
+              </Button>
             </div>
           </fieldset>
 

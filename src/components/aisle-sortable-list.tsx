@@ -74,7 +74,7 @@ function ItemRowContent({
 
   return (
     <div
-      className={`flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5 backdrop-blur-sm ${rowHighlight(item)} ${
+      className={`list-entry-row flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5 backdrop-blur-sm ${rowHighlight(item)} ${
         isDragging ? "shadow-md ring-1 ring-pine/20" : ""
       }`}
       title={cueLabel}
@@ -104,14 +104,14 @@ function ItemRowContent({
         <span
           className={
             item.checked
-              ? "truncate text-sm text-muted-foreground"
-              : "truncate text-sm font-medium text-foreground"
+              ? "list-entry-name truncate text-sm text-muted-foreground"
+              : "list-entry-name truncate text-sm font-medium text-foreground"
           }
         >
           {item.name}
         </span>
         {item.note ? (
-          <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">
+          <span className="list-entry-note mt-0.5 line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">
             {item.note}
           </span>
         ) : null}

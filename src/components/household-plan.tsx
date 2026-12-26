@@ -31,6 +31,7 @@ import { ITEM_NOTE_MAX_LENGTH } from "@/lib/item-note";
 import { usePrefs, useT, type Messages } from "@/lib/i18n";
 import { clearLastHousehold, setLastHousehold } from "@/lib/last-household";
 import { householdPlanUrl } from "@/lib/site-url";
+import { LargeTextToggle } from "@/components/large-text-toggle";
 import { SettingsGear } from "@/components/settings-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -540,8 +541,9 @@ export function HouseholdPlan({ code }: { code: string }) {
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-lg px-4 pb-12 pt-6">
-      <header className="brand-in relative mb-6 pr-12">
-        <div className="absolute right-0 top-0">
+      <header className="brand-in relative mb-6 pr-24">
+        <div className="absolute right-0 top-0 flex items-center">
+          <LargeTextToggle />
           <SettingsGear
             household={{
               code,
@@ -613,7 +615,7 @@ export function HouseholdPlan({ code }: { code: string }) {
                 return (
                   <li key={chore.id}>
                     <div
-                      className="flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5"
+                      className="list-entry-row flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5"
                       style={aisleColorStyle(chore.color)}
                     >
                       {doneOnLeft ? doneButton : null}
@@ -623,11 +625,11 @@ export function HouseholdPlan({ code }: { code: string }) {
                         onClick={() => openEdit(chore)}
                         disabled={busy}
                       >
-                        <span className="block truncate text-sm font-medium">
+                        <span className="list-entry-name block truncate text-sm font-medium">
                           {chore.name}
                         </span>
                         {chore.note ? (
-                          <span className="mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
+                          <span className="list-entry-note mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
                             {chore.note}
                           </span>
                         ) : null}
@@ -745,7 +747,7 @@ export function HouseholdPlan({ code }: { code: string }) {
             return (
               <li key={chore.id}>
                 <div
-                  className="flex items-center gap-2 rounded-xl border px-2.5 py-2"
+                  className="list-entry-row flex items-center gap-2 rounded-xl border px-2.5 py-2"
                   style={aisleColorStyle(chore.color)}
                 >
                   <button
@@ -759,11 +761,11 @@ export function HouseholdPlan({ code }: { code: string }) {
                         : t.editChoreAria(chore.name)
                     }
                   >
-                    <span className="block truncate text-sm font-medium">
+                    <span className="list-entry-name block truncate text-sm font-medium">
                       {chore.name}
                     </span>
                     {chore.note ? (
-                      <span className="mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
+                      <span className="list-entry-note mt-0.5 line-clamp-2 block text-xs font-normal leading-snug text-muted-foreground">
                         {chore.note}
                       </span>
                     ) : null}
