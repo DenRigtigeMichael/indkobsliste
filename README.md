@@ -97,7 +97,7 @@ DATABASE_PATH=./data/indkobsliste.db npm start
   - **engelsk** på `householdlist.eu` / `www.householdlist.eu`
   - **dansk** på `indkoebsliste.dk` / `www.indkoebsliste.dk`, Railway (`*.railway.app`) og localhost
 - Override: vælg under **Indstillinger** (tandhjul) — gemmes i `localStorage` på enheden og vinder over hostname.
-- **Stor tekst:** slå til med **Aa** i toppen af indkøbslisten og husholdningen, eller under Indstillinger. Gør varenavne og pligtnavne større på denne telefon. Gemmes i `localStorage` og gælder begge visninger.
+- **Stor tekst:** slå til under **Indstillinger** (tandhjul) på indkøbslisten og husholdningen. Gør varenavne og pligtnavne større på denne telefon. Gemmes i `localStorage` og gælder begge visninger.
 
 ## Kryptering (client-side)
 
