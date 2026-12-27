@@ -4,6 +4,7 @@ import {
   householdPlanUrl,
   householdShareUrl,
   isHomeScreenLaunch,
+  whereListUrl,
   wwwHostFor,
 } from "./site-url";
 
@@ -37,6 +38,14 @@ assert.equal(
 assert.equal(
   householdPlanUrl("https://indkoebsliste.dk", "ab12cd"),
   "https://www.indkoebsliste.dk/husholdning/AB12CD",
+);
+assert.equal(
+  whereListUrl("https://indkoebsliste.dk", "ab12cd"),
+  "https://www.indkoebsliste.dk/hvor/AB12CD",
+);
+assert.equal(
+  whereListUrl("https://householdlist.eu", "xyz"),
+  "https://www.householdlist.eu/hvor/XYZ",
 );
 
 assert.equal(

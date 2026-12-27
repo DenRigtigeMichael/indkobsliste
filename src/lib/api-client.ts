@@ -1,4 +1,5 @@
 import type { ChoreList } from "./chores";
+import type { PlaceList } from "./places";
 import type { AisleDef, Household, Item } from "./types";
 
 async function parseJson<T>(response: Response): Promise<T> {
@@ -228,4 +229,117 @@ export async function updateItem(
     },
   );
   return parseJson<Item>(res);
+}
+
+export async function fetchPlaces(code: string): Promise<PlaceList> {
+  const res = await fetch(`/api/households/${encodeURIComponent(code)}/places`, {
+    cache: "no-store",
+  });
+  return parseJson<PlaceList>(res);
+}
+
+export async function createPlaceCategoryApi(
+  code: string,
+  input: { name: string; color?: string },
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/place-categories`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  return parseJson<PlaceList>(res);
+}
+
+export async function updatePlaceCategoryApi(
+  code: string,
+  categoryId: string,
+  details: { name?: string; color?: string },
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/place-categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(details),
+    },
+  );
+  return parseJson<PlaceList>(res);
+}
+
+export async function deletePlaceCategoryApi(
+  code: string,
+  categoryId: string,
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/place-categories/${encodeURIComponent(categoryId)}`,
+    { method: "DELETE" },
+  );
+  return parseJson<PlaceList>(res);
+}
+
+export async function reorderPlaceCategoriesApi(
+  code: string,
+  orderedIds: string[],
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/place-categories/reorder`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderedIds }),
+    },
+  );
+  return parseJson<PlaceList>(res);
+}
+
+export async function addPlaceApi(
+  code: string,
+  input: {
+    categoryId: string;
+    name: string;
+    note?: string;
+    location?: string;
+  },
+): Promise<PlaceList> {
+  const res = await fetch(`/api/households/${encodeURIComponent(code)}/places`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return parseJson<PlaceList>(res);
+}
+
+export async function updatePlaceApi(
+  code: string,
+  placeId: string,
+  details: {
+    categoryId?: string;
+    name?: string;
+    note?: string;
+    location?: string;
+  },
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/places/${encodeURIComponent(placeId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(details),
+    },
+  );
+  return parseJson<PlaceList>(res);
+}
+
+export async function deletePlaceApi(
+  code: string,
+  placeId: string,
+): Promise<PlaceList> {
+  const res = await fetch(
+    `/api/households/${encodeURIComponent(code)}/places/${encodeURIComponent(placeId)}`,
+    { method: "DELETE" },
+  );
+  return parseJson<PlaceList>(res);
 }

@@ -131,6 +131,7 @@ export type Messages = {
   handednessHint: string;
   openHousehold: string;
   openGroceries: string;
+  openWhereList: string;
   householdBrand: string;
   householdTagline: string;
   householdCardTitle: string;
@@ -138,6 +139,86 @@ export type Messages = {
   householdJoinBody: string;
   householdNeedList: string;
   openHouseholdPlan: string;
+  whereBrand: string;
+  whereTagline: string;
+  whereCardTitle: string;
+  whereCardBody: string;
+  whereJoinBody: string;
+  whereNeedList: string;
+  openWherePlan: string;
+  loadingWhereList: string;
+  shareBodyWhere: string;
+  whereEmptyTitle: string;
+  whereEmptyBody: string;
+  whereFirstCategory: string;
+  whereCategoryPlaceholder: string;
+  whereCategoryCount: (count: number) => string;
+  whereNoPlacesInCategory: string;
+  whereAddPlace: string;
+  whereAddPlaceBody: string;
+  whereAddPlaceTo: (category: string) => string;
+  wherePlacePlaceholder: string;
+  whereNotePlaceholder: string;
+  whereNoteHint: string;
+  whereCategoryLabel: string;
+  whereLocationLabel: string;
+  whereUseMyLocation: string;
+  whereLocating: string;
+  whereUpdateLocation: string;
+  whereClearLocation: string;
+  whereManualToggle: string;
+  whereManualHide: string;
+  whereManualLabel: string;
+  whereManualPlaceholder: string;
+  whereManualHint: string;
+  whereApplyCoords: string;
+  whereInvalidCoords: string;
+  whereAccuracy: (meters: number) => string;
+  whereNoCoords: string;
+  whereAddGps: string;
+  whereSavedDate: (date: string) => string;
+  whereOpenMaps: string;
+  whereOpenMapsAria: (name: string) => string;
+  whereAppleMaps: string;
+  whereGoogleMaps: string;
+  whereCopyCoords: string;
+  whereCoordsCopied: string;
+  whereGeoUnsupported: string;
+  whereGeoInsecure: string;
+  whereGeoDenied: string;
+  whereGeoUnavailable: string;
+  whereGeoTimeout: string;
+  whereNeedPlaceName: string;
+  whereNeedCategory: string;
+  whereNeedCategoryName: string;
+  whereDuplicateCategory: string;
+  whereNameTooLong: (max: number) => string;
+  whereCategoryTooLong: (max: number) => string;
+  wherePlaceAddFailed: string;
+  wherePlaceUpdateFailed: string;
+  wherePlaceDeleteFailed: string;
+  whereCategoryCreateFailed: string;
+  whereCategoryUpdateFailed: string;
+  whereCategoryDeleteFailed: string;
+  whereCategoryReorderFailed: string;
+  whereEditPlace: string;
+  whereEditPlaceBody: string;
+  whereEditPlaceAria: (name: string) => string;
+  whereRemovePlace: string;
+  whereRemovePlaceBody: string;
+  whereRemovePlaceBodyNamed: (name: string) => string;
+  whereRemovePlaceAria: (name: string) => string;
+  whereCategoriesTitle: string;
+  whereCategoriesBody: string;
+  whereEditCategoryBody: string;
+  whereRemoveCategory: string;
+  whereRemoveCategoryBody: (name: string, count: number) => string;
+  whereRemoveCategoryAria: (name: string) => string;
+  locationHelpTitle: string;
+  locationHelpIntro: string;
+  locationHelpIphone: string;
+  locationHelpAndroid: string;
+  locationHelpPwa: string;
   loadingChores: string;
   weekCleaning: string;
   weekNumber: (week: number) => string;
@@ -350,9 +431,10 @@ const da: Messages = {
   settingsBody: "Sprog, tekststørrelse og layout på denne enhed.",
   handedness: "Hånd",
   handednessHint:
-    "Placér «Købt» og «Gjort» til venstre eller højre.",
+    "Placér «Købt», «Gjort» og «Kort» til venstre eller højre.",
   openHousehold: "Husholdning",
   openGroceries: "Indkøbsliste",
+  openWhereList: "Hvor-liste",
   householdBrand: "Husholdning",
   householdTagline:
     "Ugens rengøring kommer frem, når det er tid igen. Næste gang regnes fra sidste afkrydsning.",
@@ -364,6 +446,111 @@ const da: Messages = {
   householdNeedList:
     "Ingen kode endnu? Opret den fælles liste på forsiden — husholdningen bruger den samme.",
   openHouseholdPlan: "Åbn husholdningen",
+  whereBrand: "Hvor-liste",
+  whereTagline:
+    "Gem GPS-steder i jeres egne kategorier — kamille, brombær, kogler og mos — så I nemt finder tilbage måneder senere.",
+  whereCardTitle: "Hvor-liste",
+  whereCardBody:
+    "Opret egne kategorier og markér GPS-koordinater på gåturen, så I begge kan finde tilbage til kamille, brombær, kogler og mos.",
+  whereJoinBody:
+    "Brug den samme husstandskode som indkøbslisten. Kategorier og steder er fælles.",
+  whereNeedList:
+    "Ingen kode endnu? Opret den fælles liste på forsiden — Hvor-listen bruger den samme.",
+  openWherePlan: "Åbn Hvor-listen",
+  loadingWhereList: "Henter jeres Hvor-liste…",
+  shareBodyWhere:
+    "Send koden eller linket — begge åbner den samme Hvor-liste.",
+  whereEmptyTitle: "Ingen kategorier endnu",
+  whereEmptyBody:
+    "Start med en kategori — fx Urter, Bær eller Julepynt — og gem steder med GPS direkte på gåturen.",
+  whereFirstCategory: "Opret første kategori",
+  whereCategoryPlaceholder: "Fx Urter, Julepynt…",
+  whereCategoryCount: (count) => (count === 1 ? "1 sted" : `${count} steder`),
+  whereNoPlacesInCategory: "Ingen steder i denne kategori endnu.",
+  whereAddPlace: "Gem nyt sted",
+  whereAddPlaceBody:
+    "Gem navn, kategori og GPS-placering, så I begge kan finde stedet igen.",
+  whereAddPlaceTo: (category) => `Gem sted i ${category}`,
+  wherePlacePlaceholder: "Fx kamille, brombær, kogler, mos…",
+  whereNotePlaceholder: "Fx ved stien til højre for egetræet",
+  whereNoteHint: "Valgfri huskeregel — vises under stedet.",
+  whereCategoryLabel: "Kategori",
+  whereLocationLabel: "GPS-placering",
+  whereUseMyLocation: "Brug min placering",
+  whereLocating: "Finder GPS-placering…",
+  whereUpdateLocation: "Opdater med min placering",
+  whereClearLocation: "Fjern GPS",
+  whereManualToggle: "Indtast koordinater manuelt",
+  whereManualHide: "Skjul manuel indtastning",
+  whereManualLabel: "Koordinater (bredde, længde)",
+  whereManualPlaceholder: "Fx 55.6761, 12.5683",
+  whereManualHint:
+    "Du kan skrive breddegrad og længdegrad eller indsætte et kort-link.",
+  whereApplyCoords: "Brug koordinater",
+  whereInvalidCoords:
+    "Kunne ikke læse koordinaterne. Skriv fx 55.6761, 12.5683.",
+  whereAccuracy: (meters) => `±${meters} m`,
+  whereNoCoords: "Ingen GPS gemt",
+  whereAddGps: "Tilføj GPS",
+  whereSavedDate: (date) => `Gemt ${date}`,
+  whereOpenMaps: "Kort",
+  whereOpenMapsAria: (name) => `Åbn ${name} i kort`,
+  whereAppleMaps: "Apple Kort",
+  whereGoogleMaps: "Google Maps",
+  whereCopyCoords: "Kopiér koordinater",
+  whereCoordsCopied: "Koordinater kopieret",
+  whereGeoUnsupported:
+    "Denne browser understøtter ikke GPS. Indtast koordinater manuelt i stedet.",
+  whereGeoInsecure:
+    "GPS kræver en sikker forbindelse (HTTPS). Indtast koordinater manuelt i stedet.",
+  whereGeoDenied:
+    "Adgang til placering blev afvist. Se hjælp under Indstillinger (tandhjulet øverst), eller indtast koordinater manuelt.",
+  whereGeoUnavailable:
+    "Kunne ikke finde GPS-signal lige nu. Prøv igen udenfor, eller indtast koordinater manuelt.",
+  whereGeoTimeout:
+    "Det tog for lang tid at finde GPS-placering. Prøv igen, eller indtast koordinater manuelt.",
+  whereNeedPlaceName: "Skriv et navn på stedet.",
+  whereNeedCategory: "Vælg en kategori.",
+  whereNeedCategoryName: "Skriv et kategorinavn.",
+  whereDuplicateCategory: "Kategorien findes allerede.",
+  whereNameTooLong: (max) => `Navnet må højst være ${max} tegn.`,
+  whereCategoryTooLong: (max) => `Kategorinavnet må højst være ${max} tegn.`,
+  wherePlaceAddFailed: "Kunne ikke gemme stedet.",
+  wherePlaceUpdateFailed: "Kunne ikke opdatere stedet.",
+  wherePlaceDeleteFailed: "Kunne ikke fjerne stedet.",
+  whereCategoryCreateFailed: "Kunne ikke oprette kategorien.",
+  whereCategoryUpdateFailed: "Kunne ikke gemme kategorien.",
+  whereCategoryDeleteFailed: "Kunne ikke fjerne kategorien.",
+  whereCategoryReorderFailed: "Kunne ikke ændre rækkefølgen.",
+  whereEditPlace: "Ret sted",
+  whereEditPlaceBody:
+    "Ændr navn, kategori, note eller opdater GPS-koordinaterne.",
+  whereEditPlaceAria: (name) => `Ret ${name}`,
+  whereRemovePlace: "Fjern sted?",
+  whereRemovePlaceBody: "Stedet fjernes fra Hvor-listen for jer begge.",
+  whereRemovePlaceBodyNamed: (name) =>
+    `“${name}” fjernes fra Hvor-listen for jer begge.`,
+  whereRemovePlaceAria: (name) => `Fjern ${name}`,
+  whereCategoriesTitle: "Kategorier",
+  whereCategoriesBody:
+    "Opret, omdøb, farvelæg og flyt jeres egne kategorier på Hvor-listen.",
+  whereEditCategoryBody:
+    "Omdøb eller skift farve. Alle steder i kategorien følger med.",
+  whereRemoveCategory: "Fjern kategori?",
+  whereRemoveCategoryBody: (name, count) =>
+    count > 0
+      ? `“${name}” og ${count === 1 ? "1 gemt sted" : `${count} gemte steder`} fjernes for jer begge.`
+      : `Kategorien “${name}” fjernes for jer begge.`,
+  whereRemoveCategoryAria: (name) => `Fjern kategorien ${name}`,
+  locationHelpTitle: "GPS og placering (Hvor-liste)",
+  locationHelpIntro:
+    "Hvor-listen bruger telefonens GPS, når du trykker «Brug min placering». Browseren spørger om lov første gang — også hvis du åbner appen fra hjemmeskærmen.",
+  locationHelpIphone:
+    "iPhone (Safari): Åbn Indstillinger → Anonymitet og sikkerhed → Lokalitetstjenester (slå til) → Safari-websteder → «Mens appen bruges». Du kan også trykke på sideindstillinger ved adresselinjen i Safari → Webstedsindstillinger → Lokalitet → Tillad.",
+  locationHelpAndroid:
+    "Android (Chrome): Tryk på indstillingsikonet ved adresselinjen → Tilladelser → Placering → Tillad (eller Chrome-menu → Indstillinger → Indstillinger for websites → Placering).",
+  locationHelpPwa:
+    "Hjemmeskærms-app: Første gang du åbner fra hjemmeskærmen, kan telefonen spørge igen. Hvis GPS ikke virker, kan du altid indtaste koordinater manuelt.",
   loadingChores: "Henter ugens rengøring…",
   weekCleaning: "Ugens rengøring",
   weekNumber: (week) => `Uge ${week}`,
@@ -426,7 +613,7 @@ const da: Messages = {
   english: "English",
   largeText: "Stor tekst",
   largeTextHint:
-    "Gør varenavne og pligtnavne større på denne telefon. Resten af skærmen bliver som den er.",
+    "Gør varenavne, pligtnavne og stednavne større på denne telefon. Resten af skærmen bliver som den er.",
   largeTextNormal: "Normal",
   largeTextLarge: "Stor",
   cadenceTitle: "Tid til at købe igen",
@@ -434,7 +621,7 @@ const da: Messages = {
     "Farverne bygger på tiden mellem jeres «købt»-afkrydsninger på samme vare. Når det typiske interval er gået igen, fremhæves varen: blød gul når det snart er tid, varmere farve når I bør købe nu. Der skal mindst to tidligere køb til, før farven kan læres.",
   privacyTitle: "Privatliv",
   privacyBody:
-    "Varenavne, noter og rengøringspligter krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse med — koden i linket er stadig hemmeligheden.",
+    "Varenavne, noter, rengøringspligter samt kategorier, steder og GPS-koordinater på Hvor-listen krypteres på din telefon før de gemmes. Serveren ser kun ciphertext. Alle med husstandskoden kan læse med — koden i linket er stadig hemmeligheden.",
   disclaimerTitle: "Brug på eget ansvar",
   disclaimerBody:
     "Privat værktøj til husstanden — ikke en professionel tjeneste. Brug på eget ansvar; ingen garanti.",
@@ -587,9 +774,10 @@ const en: Messages = {
   settingsTitle: "Settings",
   settingsBody: "Language, text size, and layout on this device.",
   handedness: "Handedness",
-  handednessHint: "Place «Bought» and «Done» on the left or right.",
+  handednessHint: "Place «Bought», «Done», and «Maps» on the left or right.",
   openHousehold: "Housekeeping",
   openGroceries: "Grocery list",
+  openWhereList: "Where-list",
   householdBrand: "Housekeeping",
   householdTagline:
     "This week’s cleaning appears when it is time again. The next time is counted from the last check-off.",
@@ -601,6 +789,112 @@ const en: Messages = {
   householdNeedList:
     "No code yet? Create the shared list on the home page — housekeeping uses the same one.",
   openHouseholdPlan: "Open housekeeping",
+  whereBrand: "Where-list",
+  whereTagline:
+    "Save GPS spots in your own categories — chamomile, blackberries, pine cones, and moss — so you can find your way back months later.",
+  whereCardTitle: "Where-list",
+  whereCardBody:
+    "Create your own categories and mark GPS coordinates on walks so you can both find chamomile, blackberries, pine cones, and moss again.",
+  whereJoinBody:
+    "Use the same household code as the grocery list. Categories and spots are shared.",
+  whereNeedList:
+    "No code yet? Create the shared list on the home page — the Where-list uses the same one.",
+  openWherePlan: "Open Where-list",
+  loadingWhereList: "Loading your Where-list…",
+  shareBodyWhere:
+    "Send the code or link — you both open the same Where-list.",
+  whereEmptyTitle: "No categories yet",
+  whereEmptyBody:
+    "Start with a category — e.g. Herbs, Berries, or Christmas decor — and save spots with GPS right from your walk.",
+  whereFirstCategory: "Create first category",
+  whereCategoryPlaceholder: "E.g. Herbs, Christmas decor…",
+  whereCategoryCount: (count) => (count === 1 ? "1 spot" : `${count} spots`),
+  whereNoPlacesInCategory: "No spots in this category yet.",
+  whereAddPlace: "Save new spot",
+  whereAddPlaceBody:
+    "Save a name, category, and GPS spot so you can both find it again.",
+  whereAddPlaceTo: (category) => `Save spot in ${category}`,
+  wherePlacePlaceholder: "E.g. chamomile, blackberries, pine cones, moss…",
+  whereNotePlaceholder: "E.g. by the path to the right of the oak tree",
+  whereNoteHint: "Optional reminder — shown under the spot.",
+  whereCategoryLabel: "Category",
+  whereLocationLabel: "GPS location",
+  whereUseMyLocation: "Use my location",
+  whereLocating: "Finding GPS location…",
+  whereUpdateLocation: "Update with my location",
+  whereClearLocation: "Remove GPS",
+  whereManualToggle: "Enter coordinates manually",
+  whereManualHide: "Hide manual entry",
+  whereManualLabel: "Coordinates (latitude, longitude)",
+  whereManualPlaceholder: "E.g. 55.6761, 12.5683",
+  whereManualHint:
+    "Type latitude and longitude, or paste a maps link.",
+  whereApplyCoords: "Use coordinates",
+  whereInvalidCoords:
+    "Could not read those coordinates. Try e.g. 55.6761, 12.5683.",
+  whereAccuracy: (meters) => `±${meters} m`,
+  whereNoCoords: "No GPS saved",
+  whereAddGps: "Add GPS",
+  whereSavedDate: (date) => `Saved ${date}`,
+  whereOpenMaps: "Maps",
+  whereOpenMapsAria: (name) => `Open ${name} in Maps`,
+  whereAppleMaps: "Apple Maps",
+  whereGoogleMaps: "Google Maps",
+  whereCopyCoords: "Copy coordinates",
+  whereCoordsCopied: "Coordinates copied",
+  whereGeoUnsupported:
+    "This browser does not support GPS. Enter coordinates manually instead.",
+  whereGeoInsecure:
+    "GPS requires a secure connection (HTTPS). Enter coordinates manually instead.",
+  whereGeoDenied:
+    "Location permission was denied. See the help card in Settings (the gear icon above), or enter coordinates manually.",
+  whereGeoUnavailable:
+    "Could not get a GPS signal right now. Try again outdoors, or enter coordinates manually.",
+  whereGeoTimeout:
+    "Finding your GPS location took too long. Try again, or enter coordinates manually.",
+  whereNeedPlaceName: "Enter a name for the spot.",
+  whereNeedCategory: "Choose a category.",
+  whereNeedCategoryName: "Enter a category name.",
+  whereDuplicateCategory: "That category already exists.",
+  whereNameTooLong: (max) => `The name can be at most ${max} characters.`,
+  whereCategoryTooLong: (max) =>
+    `The category name can be at most ${max} characters.`,
+  wherePlaceAddFailed: "Could not save the spot.",
+  wherePlaceUpdateFailed: "Could not update the spot.",
+  wherePlaceDeleteFailed: "Could not remove the spot.",
+  whereCategoryCreateFailed: "Could not create the category.",
+  whereCategoryUpdateFailed: "Could not save the category.",
+  whereCategoryDeleteFailed: "Could not remove the category.",
+  whereCategoryReorderFailed: "Could not change the order.",
+  whereEditPlace: "Edit spot",
+  whereEditPlaceBody:
+    "Change the name, category, note, or update the GPS coordinates.",
+  whereEditPlaceAria: (name) => `Edit ${name}`,
+  whereRemovePlace: "Remove spot?",
+  whereRemovePlaceBody: "The spot is removed from the Where-list for both of you.",
+  whereRemovePlaceBodyNamed: (name) =>
+    `“${name}” will be removed from the Where-list for both of you.`,
+  whereRemovePlaceAria: (name) => `Remove ${name}`,
+  whereCategoriesTitle: "Categories",
+  whereCategoriesBody:
+    "Create, rename, recolor, and reorder your own categories on the Where-list.",
+  whereEditCategoryBody:
+    "Rename or change color. All spots in the category stay with it.",
+  whereRemoveCategory: "Remove category?",
+  whereRemoveCategoryBody: (name, count) =>
+    count > 0
+      ? `“${name}” and ${count === 1 ? "1 saved spot" : `${count} saved spots`} will be removed for both of you.`
+      : `The category “${name}” will be removed for both of you.`,
+  whereRemoveCategoryAria: (name) => `Remove category ${name}`,
+  locationHelpTitle: "GPS & location (Where-list)",
+  locationHelpIntro:
+    "The Where-list uses your phone’s GPS when you tap «Use my location». Your browser asks for permission the first time — including when opened from the home screen.",
+  locationHelpIphone:
+    "iPhone (Safari): Open Settings → Privacy & Security → Location Services (turn on) → Safari Websites → «While Using the App». You can also tap the site settings icon in Safari’s address bar → Website Settings → Location → Allow.",
+  locationHelpAndroid:
+    "Android (Chrome): Tap the site settings icon next to the address bar → Permissions → Location → Allow (or Chrome menu → Settings → Site settings → Location).",
+  locationHelpPwa:
+    "Home-screen app: Your phone may ask for permission again the first time you open it from the home screen. If GPS is unavailable, you can always enter coordinates manually.",
   loadingChores: "Loading this week’s cleaning…",
   weekCleaning: "This week’s cleaning",
   weekNumber: (week) => `Week ${week}`,
@@ -662,7 +956,7 @@ const en: Messages = {
   english: "English",
   largeText: "Large text",
   largeTextHint:
-    "Makes item and chore names larger on this phone. The rest of the screen stays as it is.",
+    "Makes item, chore, and spot names larger on this phone. The rest of the screen stays as it is.",
   largeTextNormal: "Normal",
   largeTextLarge: "Large",
   cadenceTitle: "Time to buy again",
@@ -670,7 +964,7 @@ const en: Messages = {
     "Colors are based on the time between your «bought» checkmarks on the same item. When that usual interval has elapsed again, the item is highlighted: soft yellow when due soon, a warmer tint when you should buy now. At least two past purchases are needed before a color can be learned.",
   privacyTitle: "Privacy",
   privacyBody:
-    "Item names, notes, and cleaning chores are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read along — the code in the link is still the secret.",
+    "Item names, notes, cleaning chores, and Where-list categories, spots, and GPS coordinates are encrypted on your phone before they are stored. The server only sees ciphertext. Anyone with the household code can read along — the code in the link is still the secret.",
   disclaimerTitle: "Use at your own risk",
   disclaimerBody:
     "A private household tool — not a professional service. Use at your own risk; no warranty.",

@@ -155,6 +155,20 @@ export function SettingsGear({
           </div>
 
           <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
+            <p className="text-sm font-medium text-pine">
+              {t.locationHelpTitle}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {t.locationHelpIntro}
+            </p>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+              <li>{t.locationHelpIphone}</li>
+              <li>{t.locationHelpAndroid}</li>
+              <li>{t.locationHelpPwa}</li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
             <p className="text-sm font-medium text-pine">{t.privacyTitle}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
               {t.privacyBody}

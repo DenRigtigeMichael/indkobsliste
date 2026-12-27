@@ -27,6 +27,14 @@ import {
   type ChoreList,
 } from "./chores";
 import { normalizeStoredItemNote } from "./item-note";
+import {
+  normalizeOptionalPlaceEnvelope,
+  normalizePlaceColor,
+  normalizeRequiredPlaceEnvelope,
+  type Place,
+  type PlaceCategory,
+  type PlaceList,
+} from "./places";
 import type { AisleDef, Household, Item } from "./types";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -220,6 +228,35 @@ function migrate(db: Database.Database) {
     db.exec(`ALTER TABLE chores ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
   }
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS place_categories (
+      id TEXT PRIMARY KEY,
+      household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      color TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS places (
+      id TEXT PRIMARY KEY,
+      household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+      category_id TEXT NOT NULL REFERENCES place_categories(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '',
+      located_at TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_place_categories_household ON place_categories(household_code);
+    CREATE INDEX IF NOT EXISTS idx_places_household ON places(household_code);
+    CREATE INDEX IF NOT EXISTS idx_places_category ON places(category_id);
+  `);
+
   seedAislesIfEmpty(db);
 
   // Rename legacy aisles on items + aisle catalog
@@ -352,6 +389,33 @@ function getDb() {
 
       CREATE INDEX IF NOT EXISTS idx_chores_household ON chores(household_code);
       CREATE INDEX IF NOT EXISTS idx_chore_completions_chore ON chore_completions(chore_id);
+
+      CREATE TABLE IF NOT EXISTS place_categories (
+        id TEXT PRIMARY KEY,
+        household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS places (
+        id TEXT PRIMARY KEY,
+        household_code TEXT NOT NULL REFERENCES households(code) ON DELETE CASCADE,
+        category_id TEXT NOT NULL REFERENCES place_categories(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        location TEXT NOT NULL DEFAULT '',
+        located_at TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_place_categories_household ON place_categories(household_code);
+      CREATE INDEX IF NOT EXISTS idx_places_household ON places(household_code);
+      CREATE INDEX IF NOT EXISTS idx_places_category ON places(category_id);
     `);
     globalThis.__indkobslisteDb = db;
   }
@@ -1389,4 +1453,375 @@ export function updateItemDetails(
 
   const row = getItemRow(itemId, household.code);
   return row ? mapItem(row) : null;
+}
+
+type PlaceCategoryRow = {
+  id: string;
+  name: string;
+  color: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type PlaceRow = {
+  id: string;
+  category_id: string;
+  name: string;
+  note: string;
+  location: string;
+  located_at: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+function readPlaceCategories(householdCode: string): PlaceCategory[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT id, name, color, sort_order, created_at, updated_at
+       FROM place_categories
+       WHERE household_code = ?
+       ORDER BY sort_order ASC, created_at ASC`,
+    )
+    .all(householdCode) as PlaceCategoryRow[];
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    color: normalizePlaceColor(row.color, "default") ?? "default",
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
+function readPlaces(householdCode: string): Place[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT id, category_id, name, note, location, located_at, sort_order, created_at, updated_at
+       FROM places
+       WHERE household_code = ?
+       ORDER BY sort_order ASC, created_at DESC`,
+    )
+    .all(householdCode) as PlaceRow[];
+  return rows.map((row) => ({
+    id: row.id,
+    categoryId: row.category_id,
+    name: row.name,
+    note: row.note ?? "",
+    location: row.location ?? "",
+    locatedAt: row.located_at,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
+function buildPlaceList(household: {
+  code: string;
+  cryptoSalt: string;
+}): PlaceList {
+  return {
+    cryptoSalt: household.cryptoSalt,
+    categories: readPlaceCategories(household.code),
+    places: readPlaces(household.code),
+  };
+}
+
+export function getPlaces(code: string): PlaceList | null {
+  const household = householdSalt(code);
+  if (!household) return null;
+  return buildPlaceList(household);
+}
+
+export function createPlaceCategory(
+  code: string,
+  input: { name: string; color?: string },
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const name = normalizeRequiredPlaceEnvelope(
+    input.name,
+    "Kategorinavn er ugyldigt",
+  );
+  const color = normalizePlaceColor(input.color ?? "gront");
+  if (!color) throw new Error("Ugyldig farve");
+
+  const max = db
+    .prepare(
+      `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+       FROM place_categories WHERE household_code = ?`,
+    )
+    .get(household.code) as { max_order: number };
+
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO place_categories (id, household_code, name, color, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(makeId(), household.code, name, color, max.max_order + 1, now, now);
+
+  return buildPlaceList(household);
+}
+
+export function updatePlaceCategory(
+  code: string,
+  categoryId: string,
+  details: { name?: string; color?: string },
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const existing = db
+    .prepare(
+      `SELECT id, name, color FROM place_categories
+       WHERE id = ? AND household_code = ?`,
+    )
+    .get(categoryId, household.code) as
+    | { id: string; name: string; color: string }
+    | undefined;
+  if (!existing) return null;
+
+  const nextName =
+    details.name !== undefined
+      ? normalizeRequiredPlaceEnvelope(details.name, "Kategorinavn er ugyldigt")
+      : existing.name;
+  const nextColor =
+    details.color !== undefined
+      ? normalizePlaceColor(details.color)
+      : (normalizePlaceColor(existing.color, "default") ?? "default");
+  if (!nextColor) throw new Error("Ugyldig farve");
+
+  const now = new Date().toISOString();
+  db.prepare(
+    `UPDATE place_categories
+     SET name = ?, color = ?, updated_at = ?
+     WHERE id = ? AND household_code = ?`,
+  ).run(nextName, nextColor, now, categoryId, household.code);
+
+  return buildPlaceList(household);
+}
+
+export function deletePlaceCategory(
+  code: string,
+  categoryId: string,
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const result = db
+    .prepare(
+      `DELETE FROM place_categories WHERE id = ? AND household_code = ?`,
+    )
+    .run(categoryId, household.code);
+  if (result.changes === 0) return null;
+
+  return buildPlaceList(household);
+}
+
+export function reorderPlaceCategories(
+  code: string,
+  orderedIds: string[],
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const current = db
+    .prepare(`SELECT id FROM place_categories WHERE household_code = ?`)
+    .all(household.code) as { id: string }[];
+  const currentIds = new Set(current.map((row) => row.id));
+  if (
+    orderedIds.length !== currentIds.size ||
+    new Set(orderedIds).size !== currentIds.size ||
+    orderedIds.some((id) => !currentIds.has(id))
+  ) {
+    throw new Error("Ugyldig rækkefølge for kategorier.");
+  }
+
+  const now = new Date().toISOString();
+  const update = db.prepare(
+    `UPDATE place_categories
+     SET sort_order = ?, updated_at = ?
+     WHERE id = ? AND household_code = ?`,
+  );
+  const tx = db.transaction(() => {
+    orderedIds.forEach((id, index) => {
+      update.run(index, now, id, household.code);
+    });
+  });
+  tx();
+
+  return buildPlaceList(household);
+}
+
+export function addPlace(
+  code: string,
+  input: {
+    categoryId: string;
+    name: string;
+    note?: string;
+    location?: string;
+  },
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const category = db
+    .prepare(
+      `SELECT id FROM place_categories WHERE id = ? AND household_code = ?`,
+    )
+    .get(input.categoryId, household.code) as { id: string } | undefined;
+  if (!category) throw new Error("Kategorien findes ikke");
+
+  const name = normalizeRequiredPlaceEnvelope(
+    input.name,
+    "Stednavn er ugyldigt",
+  );
+  const note =
+    input.note !== undefined
+      ? normalizeOptionalPlaceEnvelope(input.note, "Noten er ugyldig")
+      : "";
+  const location =
+    input.location !== undefined
+      ? normalizeOptionalPlaceEnvelope(input.location, "Placeringen er ugyldig")
+      : "";
+
+  const sortRow = db
+    .prepare(
+      `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+       FROM places WHERE household_code = ? AND category_id = ?`,
+    )
+    .get(household.code, category.id) as { max_order: number };
+
+  const now = new Date().toISOString();
+  const locatedAt = location ? now : null;
+  db.prepare(
+    `INSERT INTO places (
+       id, household_code, category_id, name, note, location, located_at, sort_order, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    makeId(),
+    household.code,
+    category.id,
+    name,
+    note,
+    location,
+    locatedAt,
+    sortRow.max_order + 1,
+    now,
+    now,
+  );
+
+  return buildPlaceList(household);
+}
+
+export function updatePlace(
+  code: string,
+  placeId: string,
+  details: {
+    categoryId?: string;
+    name?: string;
+    note?: string;
+    location?: string;
+  },
+): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const existing = db
+    .prepare(
+      `SELECT id, category_id, name, note, location, located_at, sort_order
+       FROM places WHERE id = ? AND household_code = ?`,
+    )
+    .get(placeId, household.code) as
+    | {
+        id: string;
+        category_id: string;
+        name: string;
+        note: string;
+        location: string;
+        located_at: string | null;
+        sort_order: number;
+      }
+    | undefined;
+  if (!existing) return null;
+
+  let nextCategoryId = existing.category_id;
+  let nextSortOrder = existing.sort_order;
+  if (
+    details.categoryId !== undefined &&
+    details.categoryId !== existing.category_id
+  ) {
+    const category = db
+      .prepare(
+        `SELECT id FROM place_categories WHERE id = ? AND household_code = ?`,
+      )
+      .get(details.categoryId, household.code) as { id: string } | undefined;
+    if (!category) throw new Error("Kategorien findes ikke");
+    nextCategoryId = category.id;
+    const sortRow = db
+      .prepare(
+        `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+         FROM places WHERE household_code = ? AND category_id = ?`,
+      )
+      .get(household.code, nextCategoryId) as { max_order: number };
+    nextSortOrder = sortRow.max_order + 1;
+  }
+
+  const nextName =
+    details.name !== undefined
+      ? normalizeRequiredPlaceEnvelope(details.name, "Stednavn er ugyldigt")
+      : existing.name;
+  const nextNote =
+    details.note !== undefined
+      ? normalizeOptionalPlaceEnvelope(details.note, "Noten er ugyldig")
+      : (existing.note ?? "");
+
+  const now = new Date().toISOString();
+  let nextLocation = existing.location ?? "";
+  let nextLocatedAt = existing.located_at;
+  if (details.location !== undefined) {
+    nextLocation = normalizeOptionalPlaceEnvelope(
+      details.location,
+      "Placeringen er ugyldig",
+    );
+    nextLocatedAt = nextLocation ? now : null;
+  }
+
+  db.prepare(
+    `UPDATE places
+     SET category_id = ?, name = ?, note = ?, location = ?, located_at = ?, sort_order = ?, updated_at = ?
+     WHERE id = ? AND household_code = ?`,
+  ).run(
+    nextCategoryId,
+    nextName,
+    nextNote,
+    nextLocation,
+    nextLocatedAt,
+    nextSortOrder,
+    now,
+    placeId,
+    household.code,
+  );
+
+  return buildPlaceList(household);
+}
+
+export function deletePlace(code: string, placeId: string): PlaceList | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  const result = db
+    .prepare(`DELETE FROM places WHERE id = ? AND household_code = ?`)
+    .run(placeId, household.code);
+  if (result.changes === 0) return null;
+
+  return buildPlaceList(household);
 }

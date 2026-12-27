@@ -559,14 +559,23 @@ export function HouseholdPlan({ code }: { code: string }) {
         <p className="mt-2 max-w-sm text-base text-muted-foreground">
           {t.householdTagline}
         </p>
-        <p className="mt-3">
+        <nav
+          aria-label={t.sharedHousehold}
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1"
+        >
           <Link
             href={`/h/${code}`}
             className="text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
           >
             {t.openGroceries}
           </Link>
-        </p>
+          <Link
+            href={`/hvor/${code}`}
+            className="text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
+          >
+            {t.openWhereList}
+          </Link>
+        </nav>
       </header>
 
       <section className="rise-in mb-8" aria-labelledby="week-cleaning-heading">
