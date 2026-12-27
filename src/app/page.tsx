@@ -55,6 +55,19 @@ function HomeContent() {
           </div>
 
           <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
+            <p className="text-sm font-medium text-pine">{t.whereCardTitle}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {t.whereCardBody}
+            </p>
+            <Link
+              href="/hvor"
+              className="mt-2 inline-block text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
+            >
+              {t.openWhereList}
+            </Link>
+          </div>
+
+          <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
             <p className="text-sm font-medium text-pine">{t.cadenceTitle}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
               {t.cadenceBody}

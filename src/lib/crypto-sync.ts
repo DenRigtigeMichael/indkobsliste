@@ -6,6 +6,17 @@ import {
 } from "./crypto-client";
 import { ITEM_NOTE_MAX_LENGTH } from "./item-note";
 import type { Chore } from "./chores";
+import {
+  PLACE_CATEGORY_NAME_MAX_LENGTH,
+  PLACE_NAME_MAX_LENGTH,
+  PLACE_NOTE_MAX_LENGTH,
+  parseCoordinatesPayload,
+  serializeCoordinatesPayload,
+  type Place,
+  type PlaceCategory,
+  type PlaceCoordinates,
+  type PlaceList,
+} from "./places";
 import type { Household, Item } from "./types";
 import { updateChoreApi, updateItem } from "./api-client";
 
@@ -108,4 +119,106 @@ export async function openItemName(
 export async function openItem(item: Item, key: CryptoKey): Promise<Item> {
   const [opened] = await decryptHouseholdItems([item], key);
   return opened ?? item;
+}
+
+export async function sealPlaceCategoryName(
+  plaintext: string,
+  key: CryptoKey,
+): Promise<string> {
+  const trimmed = plaintext.trim();
+  if (!trimmed) throw new Error("Kategorinavn mangler");
+  if (trimmed.length > PLACE_CATEGORY_NAME_MAX_LENGTH) {
+    throw new Error("Kategorinavn er for langt");
+  }
+  return encryptItemName(trimmed, key);
+}
+
+export async function sealPlaceName(
+  plaintext: string,
+  key: CryptoKey,
+): Promise<string> {
+  const trimmed = plaintext.trim();
+  if (!trimmed) throw new Error("Stednavn mangler");
+  if (trimmed.length > PLACE_NAME_MAX_LENGTH) {
+    throw new Error("Stednavn er for langt");
+  }
+  return encryptItemName(trimmed, key);
+}
+
+export async function sealPlaceNote(
+  plaintext: string,
+  key: CryptoKey,
+): Promise<string> {
+  const trimmed = plaintext.trim();
+  if (!trimmed) return "";
+  if (trimmed.length > PLACE_NOTE_MAX_LENGTH) {
+    throw new Error("Noten er for lang");
+  }
+  return encryptItemName(trimmed, key);
+}
+
+export async function sealPlaceLocation(
+  coords: PlaceCoordinates | null,
+  key: CryptoKey,
+): Promise<string> {
+  if (!coords) return "";
+  const serialized = serializeCoordinatesPayload(coords);
+  return encryptItemName(serialized, key);
+}
+
+async function openPlaceCategory(
+  category: PlaceCategory,
+  key: CryptoKey,
+): Promise<PlaceCategory> {
+  if (!isEncryptedName(category.name)) return category;
+  try {
+    const name = await decryptItemName(category.name, key);
+    return { ...category, name };
+  } catch {
+    return { ...category, name: "…" };
+  }
+}
+
+async function openPlace(place: Place, key: CryptoKey): Promise<Place> {
+  let name = place.name;
+  if (isEncryptedName(place.name)) {
+    try {
+      name = await decryptItemName(place.name, key);
+    } catch {
+      name = "…";
+    }
+  }
+
+  let note = place.note;
+  if (note && isEncryptedName(note)) {
+    try {
+      note = await decryptItemName(note, key);
+    } catch {
+      note = "…";
+    }
+  }
+
+  let coords: PlaceCoordinates | null = null;
+  if (place.location && isEncryptedName(place.location)) {
+    try {
+      const json = await decryptItemName(place.location, key);
+      coords = parseCoordinatesPayload(json);
+    } catch {
+      coords = null;
+    }
+  }
+
+  return { ...place, name, note, coords };
+}
+
+/** Decrypt place categories, place names, notes, and GPS coordinates for UI. */
+export async function hydratePlaces(
+  list: PlaceList,
+  key: CryptoKey,
+): Promise<PlaceList> {
+  const [categories, places] = await Promise.all([
+    Promise.all(list.categories.map((category) => openPlaceCategory(category, key))),
+    Promise.all(list.places.map((place) => openPlace(place, key))),
+  ]);
+  return { ...list, categories, places };
 }
