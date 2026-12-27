@@ -41,7 +41,7 @@ npm run dev
 
 ## Afdelinger (kategorier)
 
-Afdelinger og farver gemmes i **SQLite** (på Railway i volume `/data`), så begge telefoner ser ændringer med det samme. I bunden af listen findes **Kategorier**, hvor I kan oprette, omdøbe, farvelægge og flytte afdelinger.
+Afdelinger og farver gemmes i **SQLite** (på Railway i volume `/data`), så begge telefoner ser ændringer med det samme. I bunden af listen findes **Kategorier**, hvor I kan oprette, omdøbe, farvelægge, flytte og fjerne afdelinger. Når en afdeling fjernes, flyttes dens varer til en anden afdeling — ingen varer eller købshistorik slettes.
 
 Første gang appen starter, seeds kataloget fra **`kategorier.ini`** (eller indbyggede standarder):
 

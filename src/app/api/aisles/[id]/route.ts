@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listAisles, updateAisle } from "@/lib/db";
+import { deleteAisle, listAisles, updateAisle } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +27,43 @@ export async function PATCH(request: Request, { params }: Params) {
       : message.includes("allerede")
         ? 409
         : 400;
+    return NextResponse.json({ error: message }, { status });
+  }
+}
+
+export async function DELETE(request: Request, { params }: Params) {
+  try {
+    const { id } = await params;
+    let moveToAisleId =
+      new URL(request.url).searchParams.get("moveTo") ?? undefined;
+    if (!moveToAisleId) {
+      const raw = await request.text();
+      if (raw.trim()) {
+        const body = JSON.parse(raw) as { moveToAisleId?: unknown };
+        if (body.moveToAisleId !== undefined) {
+          if (typeof body.moveToAisleId !== "string") {
+            return NextResponse.json(
+              { error: "Vælg en gyldig modtagerkategori." },
+              { status: 400 },
+            );
+          }
+          moveToAisleId = body.moveToAisleId;
+        }
+      }
+    }
+    const result = deleteAisle(id, moveToAisleId);
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error(error);
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: "Ugyldig forespørgsel." },
+        { status: 400 },
+      );
+    }
+    const message =
+      error instanceof Error ? error.message : "Kunne ikke fjerne kategori.";
+    const status = message.includes("findes ikke") ? 404 : 400;
     return NextResponse.json({ error: message }, { status });
   }
 }

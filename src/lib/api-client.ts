@@ -69,6 +69,21 @@ export async function reorderAislesApi(
   return data.aisles;
 }
 
+export async function deleteAisleApi(
+  id: string,
+  moveToAisleId?: string,
+): Promise<AisleDef[]> {
+  const query = moveToAisleId
+    ? `?moveTo=${encodeURIComponent(moveToAisleId)}`
+    : "";
+  const res = await fetch(
+    `/api/aisles/${encodeURIComponent(id)}${query}`,
+    { method: "DELETE" },
+  );
+  const data = await parseJson<{ aisles: AisleDef[] }>(res);
+  return data.aisles;
+}
+
 export async function addItem(
   code: string,
   name: string,

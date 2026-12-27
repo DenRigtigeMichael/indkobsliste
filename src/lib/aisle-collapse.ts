@@ -45,6 +45,17 @@ export function renameOpenAisle(
   return next;
 }
 
+/** Drop a removed category from the set of open sections. */
+export function removeOpenAisle(
+  open: ReadonlySet<string>,
+  aisle: string,
+): ReadonlySet<string> {
+  if (!open.has(aisle)) return open;
+  const next = new Set(open);
+  next.delete(aisle);
+  return next;
+}
+
 /** Total items in an aisle, and how many of them are on Dagens køb. */
 export function aisleItemCounts(items: readonly { checked: boolean }[]): {
   total: number;
