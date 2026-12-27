@@ -641,8 +641,7 @@ export function normalizeAisle(value: string): string | null {
   if (aisles.includes(value)) return value;
 
   const mapped = LEGACY_AISLE_MAP[value];
-  if (mapped) {
-    if (aisles.includes(mapped)) return mapped;
+  if (mapped && aisles.includes(mapped)) {
     return mapped;
   }
 
@@ -761,6 +760,86 @@ export function reorderAisles(orderedIds: string[]): AisleDef[] {
   tx();
 
   return listAisles();
+}
+
+export function deleteAisle(
+  id: string,
+  moveToAisleId?: string,
+): { aisles: AisleDef[]; movedTo: AisleDef; movedItems: number } {
+  const db = getDb();
+  const existing = db
+    .prepare(`SELECT id, name, color, sort_order FROM aisles WHERE id = ?`)
+    .get(id) as AisleRow | undefined;
+  if (!existing) throw new Error("Kategorien findes ikke.");
+
+  const remaining = db
+    .prepare(
+      `SELECT id, name, color, sort_order FROM aisles WHERE id != ? ORDER BY sort_order ASC, name ASC`,
+    )
+    .all(id) as AisleRow[];
+  if (remaining.length === 0) {
+    throw new Error("Du kan ikke fjerne den sidste kategori.");
+  }
+
+  const trimmedTarget = moveToAisleId?.trim();
+  const target = trimmedTarget
+    ? remaining.find((row) => row.id === trimmedTarget)
+    : remaining[0];
+  if (!target) {
+    throw new Error("Vælg en gyldig modtagerkategori.");
+  }
+
+  const now = new Date().toISOString();
+  let movedItems = 0;
+
+  const tx = db.transaction(() => {
+    const rows = db
+      .prepare(
+        `SELECT id, household_code FROM items
+         WHERE aisle = ?
+         ORDER BY household_code ASC, sort_order ASC, created_at ASC`,
+      )
+      .all(existing.name) as { id: string; household_code: string }[];
+
+    const byHousehold = new Map<string, string[]>();
+    for (const row of rows) {
+      const ids = byHousehold.get(row.household_code) ?? [];
+      ids.push(row.id);
+      byHousehold.set(row.household_code, ids);
+    }
+
+    const maxOrderStmt = db.prepare(
+      `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+       FROM items WHERE household_code = ? AND aisle = ?`,
+    );
+    const moveItemStmt = db.prepare(
+      `UPDATE items SET aisle = ?, sort_order = ?, updated_at = ? WHERE id = ?`,
+    );
+
+    for (const [householdCode, itemIds] of byHousehold) {
+      const { max_order } = maxOrderStmt.get(householdCode, target.name) as {
+        max_order: number;
+      };
+      itemIds.forEach((itemId, index) => {
+        moveItemStmt.run(target.name, max_order + 1 + index, now, itemId);
+      });
+      movedItems += itemIds.length;
+    }
+
+    db.prepare(`DELETE FROM aisles WHERE id = ?`).run(id);
+
+    const updateOrder = db.prepare(
+      `UPDATE aisles SET sort_order = ? WHERE id = ?`,
+    );
+    remaining.forEach((row, index) => {
+      updateOrder.run(index, row.id);
+    });
+  });
+  tx();
+
+  const aisles = listAisles();
+  const movedTo = aisles.find((a) => a.id === target.id) ?? mapAisle(target);
+  return { aisles, movedTo, movedItems };
 }
 
 function mapItem(row: ItemRow): Item {

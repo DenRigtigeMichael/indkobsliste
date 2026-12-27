@@ -3,6 +3,7 @@ import {
   aisleItemCounts,
   expandAisle,
   isAisleOpen,
+  removeOpenAisle,
   renameOpenAisle,
   toggleAisle,
 } from "./aisle-collapse";
@@ -39,6 +40,12 @@ assert.equal(isAisleOpen(renamed, "Kolonial"), true);
 assert.equal(isAisleOpen(renamed, "Grønt"), true);
 assert.equal(renameOpenAisle(renamed, "Hygiejne", "Bad"), renamed);
 assert.equal(renameOpenAisle(renamed, "Grønt", "Grønt"), renamed);
+
+const removed = removeOpenAisle(renamed, "Kolonial");
+assert.equal(isAisleOpen(removed, "Kolonial"), false);
+assert.equal(isAisleOpen(removed, "Grønt"), true);
+assert.equal(isAisleOpen(removed, "Mælkeprodukter"), true);
+assert.equal(removeOpenAisle(removed, "Hygiejne"), removed);
 
 assert.deepEqual(aisleItemCounts([]), { total: 0, onToday: 0 });
 assert.deepEqual(

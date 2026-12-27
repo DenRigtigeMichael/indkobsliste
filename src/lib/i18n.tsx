@@ -119,10 +119,16 @@ export type Messages = {
   color: string;
   createCategoryFailed: string;
   saveCategoryFailed: string;
+  deleteCategoryFailed: string;
   reorderCategoriesFailed: string;
   moveCategoryUp: (name: string) => string;
   moveCategoryDown: (name: string) => string;
   editColorFor: (name: string) => string;
+  removeCategory: string;
+  removeCategoryBody: (name: string, count: number) => string;
+  removeCategoryAria: (name: string) => string;
+  moveItemsToCategory: string;
+  cannotRemoveLastCategory: string;
 
   settings: string;
   settingsTitle: string;
@@ -412,7 +418,7 @@ const da: Messages = {
 
   categories: "Kategorier",
   categoriesBody:
-    "Opret, omdøb, farvelæg og flyt afdelinger — begge telefoner ser det.",
+    "Opret, omdøb, farvelæg, flyt og fjern afdelinger — begge telefoner ser det.",
   newCategory: "Ny kategori",
   categoryPlaceholder: "Fx Frost",
   add: "Tilføj",
@@ -421,10 +427,19 @@ const da: Messages = {
   color: "Farve",
   createCategoryFailed: "Kunne ikke oprette kategori.",
   saveCategoryFailed: "Kunne ikke gemme kategorien.",
+  deleteCategoryFailed: "Kunne ikke fjerne kategorien.",
   reorderCategoriesFailed: "Kunne ikke ændre rækkefølgen.",
   moveCategoryUp: (name) => `Flyt ${name} op`,
   moveCategoryDown: (name) => `Flyt ${name} ned`,
   editColorFor: (name) => `Ret farve for ${name}`,
+  removeCategory: "Fjern kategori?",
+  removeCategoryBody: (name, count) =>
+    count > 0
+      ? `“${name}” fjernes for jer begge. ${count === 1 ? "1 vare" : `${count} varer`} flyttes til den valgte kategori — ingen varer slettes.`
+      : `Kategorien “${name}” fjernes for jer begge. Ingen varer slettes.`,
+  removeCategoryAria: (name) => `Fjern kategorien ${name}`,
+  moveItemsToCategory: "Flyt varer til",
+  cannotRemoveLastCategory: "Der skal være mindst én kategori tilbage.",
 
   settings: "Indstillinger",
   settingsTitle: "Indstillinger",
@@ -756,7 +771,7 @@ const en: Messages = {
 
   categories: "Categories",
   categoriesBody:
-    "Create, rename, recolor, and reorder aisles — both phones see it.",
+    "Create, rename, recolor, reorder, and remove aisles — both phones see it.",
   newCategory: "New category",
   categoryPlaceholder: "E.g. Frozen",
   add: "Add",
@@ -765,10 +780,19 @@ const en: Messages = {
   color: "Color",
   createCategoryFailed: "Could not create category.",
   saveCategoryFailed: "Could not save the category.",
+  deleteCategoryFailed: "Could not remove the category.",
   reorderCategoriesFailed: "Could not change the order.",
   moveCategoryUp: (name) => `Move ${name} up`,
   moveCategoryDown: (name) => `Move ${name} down`,
   editColorFor: (name) => `Edit color for ${name}`,
+  removeCategory: "Remove category?",
+  removeCategoryBody: (name, count) =>
+    count > 0
+      ? `“${name}” will be removed for both of you. ${count === 1 ? "1 item" : `${count} items`} will be moved to the chosen category — no items are deleted.`
+      : `The category “${name}” will be removed for both of you. No items are deleted.`,
+  removeCategoryAria: (name) => `Remove category ${name}`,
+  moveItemsToCategory: "Move items to",
+  cannotRemoveLastCategory: "At least one category must remain.",
 
   settings: "Settings",
   settingsTitle: "Settings",

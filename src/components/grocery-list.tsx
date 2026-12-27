@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2, Trash2 } from "lucide-react";
-import { expandAisle, renameOpenAisle, toggleAisle } from "@/lib/aisle-collapse";
+import {
+  expandAisle,
+  removeOpenAisle,
+  renameOpenAisle,
+  toggleAisle,
+} from "@/lib/aisle-collapse";
 import { setLastHousehold } from "@/lib/last-household";
 import { householdShareUrl } from "@/lib/site-url";
 import {
   addItem,
   createAisleApi,
+  deleteAisleApi,
   deleteItem,
   fetchAisles,
   fetchHousehold,
@@ -217,6 +223,13 @@ export function GroceryList({ code }: { code: string }) {
     () => (household ? groupByAisle(household.items, aisleList) : []),
     [household, aisleList],
   );
+  const itemCountsByAisle = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of household?.items ?? []) {
+      counts[item.aisle] = (counts[item.aisle] ?? 0) + 1;
+    }
+    return counts;
+  }, [household]);
   const shareUrl =
     typeof window !== "undefined"
       ? householdShareUrl(window.location.origin, code)
@@ -455,6 +468,37 @@ export function GroceryList({ code }: { code: string }) {
     }
   }
 
+  async function onDeleteAisle(id: string, moveToAisleId?: string) {
+    const deleted = aisleList.find((aisle) => aisle.id === id);
+    const target = moveToAisleId
+      ? aisleList.find((aisle) => aisle.id === moveToAisleId)
+      : aisleList.find((aisle) => aisle.id !== id);
+    const movedCount = deleted ? (itemCountsByAisle[deleted.name] ?? 0) : 0;
+    setAisleBusy(true);
+    try {
+      const next = await deleteAisleApi(id, moveToAisleId);
+      applyAisles(next);
+      if (deleted) {
+        setOpenAisles((prev) => {
+          const without = removeOpenAisle(prev, deleted.name);
+          return movedCount > 0 && prev.has(deleted.name) && target
+            ? expandAisle(without, target.name)
+            : without;
+        });
+        setDrafts((prev) => {
+          if (!(deleted.name in prev)) return prev;
+          const copy = { ...prev };
+          delete copy[deleted.name];
+          return copy;
+        });
+        setAddError((prev) => (prev?.aisle === deleted.name ? null : prev));
+      }
+      await load({ silent: true });
+    } finally {
+      setAisleBusy(false);
+    }
+  }
+
   if (loading && !household) {
     return (
       <div className="relative z-10 flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-muted-foreground">
@@ -580,10 +624,12 @@ export function GroceryList({ code }: { code: string }) {
 
       <CategoryAdmin
         aisles={aisleList}
+        itemCounts={itemCountsByAisle}
         busy={aisleBusy}
         onCreate={onCreateAisle}
         onUpdate={onUpdateAisle}
         onReorder={onReorderAisles}
+        onDelete={onDeleteAisle}
       />
 
       <Dialog
