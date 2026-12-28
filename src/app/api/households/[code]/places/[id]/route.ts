@@ -18,6 +18,7 @@ export async function PATCH(request: Request, { params }: Params) {
       name?: string;
       note?: string | null;
       location?: string | null;
+      weeks?: string | null;
     };
 
     const categoryId =
@@ -40,16 +41,28 @@ export async function PATCH(request: Request, { params }: Params) {
           ? body.location
           : undefined;
 
+    if (body.weeks != null && typeof body.weeks !== "string") {
+      return badRequest("Ugerne er ugyldige.");
+    }
+    const weeks = body.weeks === null ? "" : body.weeks;
+
     if (
       categoryId === undefined &&
       name === undefined &&
       note === undefined &&
-      location === undefined
+      location === undefined &&
+      weeks === undefined
     ) {
       return badRequest("Ingen gyldig ændring angivet.");
     }
 
-    const list = updatePlace(code, id, { categoryId, name, note, location });
+    const list = updatePlace(code, id, {
+      categoryId,
+      name,
+      note,
+      location,
+      weeks,
+    });
     if (!list) {
       return NextResponse.json(
         { error: "Stedet eller husstanden findes ikke." },
@@ -64,7 +77,8 @@ export async function PATCH(request: Request, { params }: Params) {
       message === "Kategorien findes ikke" ||
       message === "Stednavn er ugyldigt" ||
       message === "Noten er ugyldig" ||
-      message === "Placeringen er ugyldig"
+      message === "Placeringen er ugyldig" ||
+      message === "Ugerne er ugyldige"
     ) {
       return badRequest("Ændringen kunne ikke gemmes.");
     }

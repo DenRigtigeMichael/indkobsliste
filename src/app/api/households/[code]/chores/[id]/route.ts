@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSealedName } from "@/lib/item-note";
 import {
   deleteChore,
   includeChoreThisWeek,
@@ -63,6 +64,7 @@ export async function PATCH(request: Request, { params }: Params) {
       return badRequest("Skriv et navn på pligten.");
     }
     if (name && name.length > 2000) return badRequest("Navnet er for langt.");
+    if (name && !isSealedName(name)) return badRequest("Navnet er ugyldigt.");
 
     if (body.intervalDays !== undefined && normalizeIntervalDays(body.intervalDays) == null) {
       return badRequest("Vælg hvor ofte pligten skal komme igen.");

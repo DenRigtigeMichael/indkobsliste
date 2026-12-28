@@ -38,6 +38,27 @@ npm run dev
 - Hver pligt har en **farve**. Der er ingen kategorier.
 - En pligt kan have en kort note. Den vises under navnet på pligten og på ugens rengøring.
 - Navne og noter krypteres på samme måde som varenavne.
+- En tom rengøringsliste tilbyder at starte tom eller fra en startliste (`src/lib/chore-starters.ts`: Grundliste, Hele hjemmet, Sjældne opgaver). Man kan også kopiere pligterne fra en anden husstand ved at indtaste dens kode. Kopien krypteres igen med den nye husstands nøgle og tager ikke historik med.
+
+## Hvor-liste: uger på året
+
+Hvert sted på `/hvor/KODE` kan markeres med de uger (1–53), hvor det er tilgængeligt. Tryk på en uge for at slå den til eller fra, eller træk hen over flere uger. De valgte uger vises på stedet og gemmes krypteret.
+
+## CSV-eksport og import
+
+Under **Indstillinger** kan Hvor-listen, indkøbslisten og husholdningen eksporteres og importeres som CSV. Eksport dekrypteres i browseren, så filen er læsbar. Import krypteres i browseren, før noget sendes til serveren.
+
+| Liste | Kolonner |
+| --- | --- |
+| Hvor-liste | `category,name,note,latitude,longitude,weeks` |
+| Indkøbsliste | `name,category,note` |
+| Husholdning | `name,interval_days,color,note,last_done` |
+
+- Kun `name` er påkrævet. Komma, semikolon og tabulator accepteres. Højst 500 rækker og 1 MB.
+- Hvor-liste: en ny `category` oprettes, tom bliver `Andet`/`Other`. `latitude` og `longitude` angives begge eller ingen. `weeks` skrives som `"12-17,40"`.
+- Indkøbsliste: `category` skal være en eksisterende afdeling, tom bruger den første.
+- Husholdning: `interval_days` 0–366 (0 = én gang, tom = 7), `color` er et palette-id, `last_done` er `ÅÅÅÅ-MM-DD`.
+- Import tilføjer kun nye rækker. Rækker med et navn, der allerede findes (på Hvor-listen samme kategori og navn), springes over. Eksisterende rækker, købshistorik og afkrydsninger ændres aldrig. Nye varer kommer ind uden flueben.
 
 ## Afdelinger (kategorier)
 
@@ -101,7 +122,7 @@ DATABASE_PATH=./data/indkobsliste.db npm start
 
 ## Kryptering (client-side)
 
-- Varenavne, noter på varer og pligter, og rengøringspligtnavne krypteres i browseren med **AES-GCM** før de gemmes.
+- Varenavne, noter på varer og pligter, rengøringspligtnavne og Hvor-listens felter (inkl. uger) krypteres i browseren med **AES-GCM** før de gemmes.
 - Nøglen udledes med **PBKDF2** fra husstandskoden + et per-husstand `crypto_salt` (server) + app-pepper.
 - SQLite gemmer ciphertext (`enc1.<iv>.<ciphertext>`); udvikler/host ser ikke plaintext varenavne eller noter i DB-dumps. En tom note gemmes som tom streng. Noter er højst 120 tegn.
 - Første load af gamle plaintext-lister migrerer automatisk (client encrypt + rewrite).

@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { FEATURE_MESSAGES, type FeatureMessages } from "./i18n-features";
 import {
   LARGE_TEXT_KEY,
   type Handedness,
@@ -25,7 +26,7 @@ import {
   writeStoredLocale,
 } from "./preferences";
 
-export type Messages = {
+export type Messages = FeatureMessages & {
   brand: string;
   homeTagline: string;
   installTitle: string;
@@ -327,6 +328,7 @@ export type Messages = {
 };
 
 const da: Messages = {
+  ...FEATURE_MESSAGES.da,
   brand: "Indkøbsliste",
   homeTagline:
     "Én fælles liste til jer to. Afkryds i butikken — den anden ser det med det samme.",
@@ -680,6 +682,7 @@ const da: Messages = {
 };
 
 const en: Messages = {
+  ...FEATURE_MESSAGES.en,
   brand: "Grocery List",
   homeTagline:
     "One shared list for the two of you. Check items in the store — the other person sees it right away.",

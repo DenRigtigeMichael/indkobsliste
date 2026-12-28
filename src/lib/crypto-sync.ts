@@ -18,6 +18,7 @@ import {
   type PlaceList,
 } from "./places";
 import type { Household, Item } from "./types";
+import { parseWeeks, serializeWeeks } from "./weeks";
 import { updateChoreApi, updateItem } from "./api-client";
 
 /** Decrypt item names and notes for UI; queue rewrite of legacy plaintext names. */
@@ -166,6 +167,15 @@ export async function sealPlaceLocation(
   return encryptItemName(serialized, key);
 }
 
+export async function sealPlaceWeeks(
+  weeks: readonly number[],
+  key: CryptoKey,
+): Promise<string> {
+  const serialized = serializeWeeks(weeks);
+  if (!serialized) return "";
+  return encryptItemName(serialized, key);
+}
+
 async function openPlaceCategory(
   category: PlaceCategory,
   key: CryptoKey,
@@ -208,7 +218,16 @@ async function openPlace(place: Place, key: CryptoKey): Promise<Place> {
     }
   }
 
-  return { ...place, name, note, coords };
+  let availableWeeks: number[] = [];
+  if (place.weeks && isEncryptedName(place.weeks)) {
+    try {
+      availableWeeks = parseWeeks(await decryptItemName(place.weeks, key)) ?? [];
+    } catch {
+      availableWeeks = [];
+    }
+  }
+
+  return { ...place, name, note, coords, availableWeeks };
 }
 
 /** Decrypt place categories, place names, notes, and GPS coordinates for UI. */

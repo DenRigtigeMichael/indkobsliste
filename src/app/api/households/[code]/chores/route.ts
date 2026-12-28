@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSealedName } from "@/lib/item-note";
 import { addChore, getChores, noteHouseholdSeen } from "@/lib/db";
 import { normalizeChoreColor, normalizeIntervalDays } from "@/lib/chores";
 
@@ -49,6 +50,7 @@ export async function POST(request: Request, { params }: Params) {
     const name = body.name?.trim() ?? "";
     if (!name) return badRequest("Skriv et navn på pligten.");
     if (name.length > 2000) return badRequest("Navnet er for langt.");
+    if (!isSealedName(name)) return badRequest("Navnet er ugyldigt.");
 
     const intervalDays = normalizeIntervalDays(body.intervalDays);
     if (intervalDays == null) {

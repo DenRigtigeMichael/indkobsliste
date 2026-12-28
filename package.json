@@ -17,7 +17,8 @@
     "test:collapse": "npx tsx src/lib/aisle-collapse.test.ts",
     "test:aisles": "npx tsx src/lib/aisles-db.test.ts",
     "test:chores": "npx tsx src/lib/chores.test.ts && npx tsx src/lib/chores-db.test.ts && npx tsx src/lib/chore-note.test.ts && npx tsx src/lib/chore-note-migration.test.ts",
-    "test:places": "npx tsx src/lib/places.test.ts && npx tsx src/lib/places-db.test.ts"
+    "test:places": "npx tsx src/lib/places.test.ts && npx tsx src/lib/places-db.test.ts && npx tsx src/lib/weeks.test.ts",
+    "test:csv": "npx tsx src/lib/list-csv.test.ts"
   },
   "engines": {
     "node": ">=20"

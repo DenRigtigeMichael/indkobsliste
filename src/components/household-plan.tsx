@@ -31,6 +31,9 @@ import { ITEM_NOTE_MAX_LENGTH } from "@/lib/item-note";
 import { usePrefs, useT, type Messages } from "@/lib/i18n";
 import { clearLastHousehold, setLastHousehold } from "@/lib/last-household";
 import { householdPlanUrl } from "@/lib/site-url";
+import type { ChoreCsvRow } from "@/lib/list-csv";
+import { applyImport, sealChoreRows } from "@/lib/list-transfer";
+import { ChoreStarter } from "@/components/chore-starter";
 import { SettingsGear } from "@/components/settings-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -229,6 +232,8 @@ export function HouseholdPlan({ code }: { code: string }) {
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Chore | null>(null);
 
+  const [starterOpen, setStarterOpen] = useState(true);
+
   const cryptoKeyRef = useRef<CryptoKey | null>(null);
   const migratingIdsRef = useRef<Set<string>>(new Set());
   const pausePollRef = useRef(false);
@@ -410,6 +415,27 @@ export function HouseholdPlan({ code }: { code: string }) {
     }
   }
 
+  async function onApplyStarter(rows: ChoreCsvRow[]): Promise<string | null> {
+    const key = cryptoKeyRef.current;
+    if (!key) return t.starterFailed;
+    pausePollRef.current = true;
+    try {
+      const sealed = await sealChoreRows(rows, key);
+      await applyImport(code, { kind: "chores", rows: sealed, onlyIfEmpty: true });
+      setStarterOpen(false);
+      await applyList(await fetchChores(code));
+      return null;
+    } catch (err) {
+      if (err instanceof Error && err.message === "Listen er ikke tom") {
+        await load({ silent: true });
+        return t.starterNotEmpty;
+      }
+      return t.starterFailed;
+    } finally {
+      pausePollRef.current = false;
+    }
+  }
+
   function openEdit(chore: Chore) {
     setEditing(chore);
     setEditName(chore.name);
@@ -537,6 +563,7 @@ export function HouseholdPlan({ code }: { code: string }) {
     .filter((row) => row.schedule.onThisWeek && !row.schedule.doneThisWeek)
     .sort((a, b) => a.chore.sortOrder - b.chore.sortOrder);
   const finishedThisWeek = scheduled.some((row) => row.schedule.doneThisWeek);
+  const showStarter = starterOpen && chores !== null && chores.length === 0;
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-lg px-4 pb-12 pt-6">
@@ -578,7 +605,20 @@ export function HouseholdPlan({ code }: { code: string }) {
         </nav>
       </header>
 
-      <section className="rise-in mb-8" aria-labelledby="week-cleaning-heading">
+      {showStarter ? (
+        <ChoreStarter
+          code={code}
+          intervalLabel={(days) => intervalLabel(t, days)}
+          onApply={onApplyStarter}
+          onEmpty={() => setStarterOpen(false)}
+        />
+      ) : null}
+
+      <section
+        className="rise-in mb-8"
+        aria-labelledby="week-cleaning-heading"
+        hidden={showStarter}
+      >
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2
             id="week-cleaning-heading"
@@ -663,7 +703,7 @@ export function HouseholdPlan({ code }: { code: string }) {
         </p>
       ) : null}
 
-      <section aria-labelledby="chores-heading">
+      <section aria-labelledby="chores-heading" hidden={showStarter}>
         <h2
           id="chores-heading"
           className="font-heading mb-3 text-lg font-semibold text-pine"
@@ -675,6 +715,13 @@ export function HouseholdPlan({ code }: { code: string }) {
           <div className="mb-4 rounded-2xl border border-dashed border-border bg-white/40 px-5 py-6 text-center">
             <p className="font-heading text-xl text-pine">{t.choresEmptyTitle}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t.choresEmptyBody}</p>
+            <button
+              type="button"
+              className="mt-3 text-sm font-medium text-pine underline decoration-pine/30 underline-offset-4"
+              onClick={() => setStarterOpen(true)}
+            >
+              {t.starterReopen}
+            </button>
           </div>
         ) : null}
 

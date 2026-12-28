@@ -38,6 +38,7 @@ import {
   sealPlaceLocation,
   sealPlaceName,
   sealPlaceNote,
+  sealPlaceWeeks,
 } from "@/lib/crypto-sync";
 import { usePrefs, useT, type Messages } from "@/lib/i18n";
 import { clearLastHousehold, setLastHousehold } from "@/lib/last-household";
@@ -58,6 +59,7 @@ import {
 } from "@/lib/places";
 import { whereListUrl } from "@/lib/site-url";
 import { SettingsGear } from "@/components/settings-dialog";
+import { WeekMatrix, WeekSummary } from "@/components/week-matrix";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -298,6 +300,7 @@ export function WhereList({ code }: { code: string }) {
   const [draftName, setDraftName] = useState("");
   const [draftCategoryId, setDraftCategoryId] = useState("");
   const [draftNote, setDraftNote] = useState("");
+  const [draftWeeks, setDraftWeeks] = useState<number[]>([]);
   const [draftCoords, setDraftCoords] = useState<PlaceCoordinates | null>(null);
   const [draftManualInput, setDraftManualInput] = useState("");
   const [draftManualOpen, setDraftManualOpen] = useState(false);
@@ -311,6 +314,8 @@ export function WhereList({ code }: { code: string }) {
   const [editPlaceName, setEditPlaceName] = useState("");
   const [editPlaceCategoryId, setEditPlaceCategoryId] = useState("");
   const [editPlaceNote, setEditPlaceNote] = useState("");
+  const [editPlaceWeeks, setEditPlaceWeeks] = useState<number[]>([]);
+  const [editPlaceWeeksDirty, setEditPlaceWeeksDirty] = useState(false);
   const [editPlaceCoords, setEditPlaceCoords] =
     useState<PlaceCoordinates | null>(null);
   const [editPlaceCoordsDirty, setEditPlaceCoordsDirty] = useState(false);
@@ -499,6 +504,7 @@ export function WhereList({ code }: { code: string }) {
     setDraftName("");
     setDraftCategoryId(fallbackId);
     setDraftNote("");
+    setDraftWeeks([]);
     setDraftCoords(null);
     setDraftManualInput("");
     setDraftManualOpen(false);
@@ -568,16 +574,18 @@ export function WhereList({ code }: { code: string }) {
     pausePollRef.current = true;
     setAddingPlace(true);
     try {
-      const [sealedName, sealedNote, sealedLocation] = await Promise.all([
+      const [sealedName, sealedNote, sealedLocation, sealedWeeks] = await Promise.all([
         sealPlaceName(name, key),
         sealPlaceNote(draftNote, key),
         sealPlaceLocation(finalCoords, key),
+        sealPlaceWeeks(draftWeeks, key),
       ]);
       const list = await addPlaceApi(code, {
         categoryId: draftCategoryId,
         name: sealedName,
         note: sealedNote,
         location: sealedLocation,
+        weeks: sealedWeeks,
       });
       await applyList(list);
       setCollapsedIds((prev) => {
@@ -602,6 +610,8 @@ export function WhereList({ code }: { code: string }) {
     setEditPlaceName(place.name);
     setEditPlaceCategoryId(place.categoryId);
     setEditPlaceNote(place.note);
+    setEditPlaceWeeks(place.availableWeeks ?? []);
+    setEditPlaceWeeksDirty(false);
     setEditPlaceCoords(place.coords ?? null);
     setEditPlaceCoordsDirty(false);
     setEditManualInput(place.coords ? formatCoordinates(place.coords) : "");
@@ -674,11 +684,14 @@ export function WhereList({ code }: { code: string }) {
     pausePollRef.current = true;
     setSavingPlace(true);
     try {
-      const [sealedName, sealedNote, sealedLocation] = await Promise.all([
+      const [sealedName, sealedNote, sealedLocation, sealedWeeks] = await Promise.all([
         sealPlaceName(name, key),
         sealPlaceNote(editPlaceNote, key),
         locationChanged
           ? sealPlaceLocation(finalCoords, key)
+          : Promise.resolve(undefined),
+        editPlaceWeeksDirty
+          ? sealPlaceWeeks(editPlaceWeeks, key)
           : Promise.resolve(undefined),
       ]);
       const list = await updatePlaceApi(code, editingPlace.id, {
@@ -686,6 +699,7 @@ export function WhereList({ code }: { code: string }) {
         name: sealedName,
         note: sealedNote,
         ...(sealedLocation !== undefined ? { location: sealedLocation } : {}),
+        ...(sealedWeeks !== undefined ? { weeks: sealedWeeks } : {}),
       });
       await applyList(list);
       setEditingPlace(null);
@@ -1127,6 +1141,7 @@ export function WhereList({ code }: { code: string }) {
                                         {place.note}
                                       </span>
                                     ) : null}
+                                    <WeekSummary weeks={place.availableWeeks ?? []} />
                                     <span className="mt-1 block space-y-0.5 text-[11px] font-medium leading-tight opacity-75">
                                       <span className="block">
                                         {coords ? (
@@ -1384,6 +1399,13 @@ export function WhereList({ code }: { code: string }) {
               onApplyManual={applyDraftManualCoords}
             />
 
+            <WeekMatrix
+              id="add-place-weeks"
+              value={draftWeeks}
+              onChange={setDraftWeeks}
+              disabled={addingPlace}
+            />
+
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-3">
                 <Label htmlFor="add-place-note">{t.note}</Label>
@@ -1567,6 +1589,16 @@ export function WhereList({ code }: { code: string }) {
                 setEditGeoError(null);
               }}
               onApplyManual={applyEditManualCoords}
+            />
+
+            <WeekMatrix
+              id="edit-place-weeks"
+              value={editPlaceWeeks}
+              onChange={(weeks) => {
+                setEditPlaceWeeks(weeks);
+                setEditPlaceWeeksDirty(true);
+              }}
+              disabled={savingPlace}
             />
 
             <div className="space-y-2">
