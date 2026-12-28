@@ -31,6 +31,7 @@ import {
   updatePlaceApi,
   updatePlaceCategoryApi,
 } from "@/lib/api-client";
+import { isoWeekNumber } from "@/lib/chores";
 import { deriveHouseholdKey } from "@/lib/crypto-client";
 import {
   hydratePlaces,
@@ -58,6 +59,7 @@ import {
   type PlaceList,
 } from "@/lib/places";
 import { whereListUrl } from "@/lib/site-url";
+import { placesForWeek } from "@/lib/weeks";
 import { SettingsGear } from "@/components/settings-dialog";
 import { WeekMatrix, WeekSummary } from "@/components/week-matrix";
 import { Button } from "@/components/ui/button";
@@ -898,6 +900,9 @@ export function WhereList({ code }: { code: string }) {
     }
   }
 
+  const currentWeek = isoWeekNumber(new Date());
+  const currentPlaces = placesForWeek(categoryList, places, currentWeek);
+
   const shareUrl =
     typeof window !== "undefined"
       ? whereListUrl(window.location.origin, code)
@@ -1028,6 +1033,72 @@ export function WhereList({ code }: { code: string }) {
         </section>
       ) : (
         <>
+          <section className="rise-in mb-8" aria-labelledby="current-places-heading">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h2
+                id="current-places-heading"
+                className="font-heading text-lg font-semibold text-pine"
+              >
+                {t.currentTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t.weekNumber(currentWeek)}</p>
+            </div>
+            {currentPlaces.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-white/40 px-5 py-6 text-center">
+                <p className="font-medium text-pine">{t.currentEmpty}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t.currentEmptyHint}</p>
+              </div>
+            ) : (
+              <ul className="space-y-1.5">
+                {currentPlaces.map(({ category, place }) => {
+                  const coords = place.coords ?? null;
+                  const mapLink = coords ? (
+                    <a
+                      href={preferredMapsUrl(coords)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t.whereOpenMapsAria(place.name)}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-pine/30 bg-white/85 px-3 text-sm font-semibold text-pine transition-colors hover:bg-white"
+                    >
+                      <MapPin className="size-4 shrink-0" aria-hidden />
+                      {t.whereOpenMaps}
+                    </a>
+                  ) : null;
+                  return (
+                    <li key={place.id}>
+                      <div
+                        className="list-entry-row flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5"
+                        style={aisleColorStyle(category.color)}
+                      >
+                        {actionOnLeft ? mapLink : null}
+                        <button
+                          type="button"
+                          className="min-w-0 flex-1 text-left"
+                          disabled={pendingIds.has(place.id)}
+                          onClick={() => openEditPlace(place)}
+                          aria-label={t.whereEditPlaceAria(place.name)}
+                        >
+                          <span className="list-entry-name block truncate text-sm font-medium">
+                            {place.name}
+                          </span>
+                          {place.note ? (
+                            <span className="list-entry-note mt-0.5 line-clamp-2 block text-xs font-normal leading-snug opacity-85">
+                              {place.note}
+                            </span>
+                          ) : null}
+                          <span className="block truncate text-[11px] font-medium opacity-70">
+                            {category.name}
+                          </span>
+                        </button>
+                        {!actionOnLeft ? mapLink : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
           <div className="rise-in mb-5">
             <Button
               type="button"

@@ -10,6 +10,10 @@ const da = {
   weeksNow: "Nu",
   weeksCell: (week: number, month: string) => `Uge ${week}, ${month}`,
 
+  currentTitle: "Aktuelt",
+  currentEmpty: "Intet er aktuelt denne uge.",
+  currentEmptyHint: "Steder dukker op her i de uger, I har markeret.",
+
   csvTitle: "CSV-eksport og import",
   csvHint:
     "Eksport gemmer listen som en læsbar fil på din enhed. Import tilføjer nye rækker og ændrer eller sletter aldrig det, I allerede har.",
@@ -97,6 +101,10 @@ const en: FeatureMessages = {
   weeksCount: (count) => (count === 1 ? "1 week" : `${count} weeks`),
   weeksNow: "Now",
   weeksCell: (week, month) => `Week ${week}, ${month}`,
+
+  currentTitle: "This week",
+  currentEmpty: "Nothing is in season this week.",
+  currentEmptyHint: "Spots show up here in the weeks you have marked.",
 
   csvTitle: "CSV export and import",
   csvHint:

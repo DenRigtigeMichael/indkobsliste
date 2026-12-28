@@ -108,3 +108,16 @@ export function monthOfWeek(week: number, year: number): number {
   const thursday = new Date(year, 0, 4 - weekday + 4 + (week - 1) * 7);
   return thursday.getFullYear() > year ? 11 : thursday.getMonth();
 }
+
+/** Places marked for `week`, in category order. Places without weeks never match. */
+export function placesForWeek<C extends { id: string }, P extends { categoryId: string; availableWeeks?: number[] }>(
+  categories: readonly C[],
+  places: readonly P[],
+  week: number,
+): { category: C; place: P }[] {
+  return categories.flatMap((category) =>
+    places
+      .filter((place) => place.categoryId === category.id && place.availableWeeks?.includes(week))
+      .map((place) => ({ category, place })),
+  );
+}

@@ -4,6 +4,7 @@ import {
   monthOfWeek,
   normalizeWeeks,
   parseWeeks,
+  placesForWeek,
   serializeWeeks,
   setWeekRange,
   toggleWeek,
@@ -32,5 +33,16 @@ assert.equal(parseWeeks("forår"), null);
 assert.equal(monthOfWeek(1, 2026), 0);
 assert.equal(monthOfWeek(53, 2026), 11);
 assert.equal(monthOfWeek(14, 2026), 3);
+
+const cats = [{ id: "a" }, { id: "b" }];
+const spots = [
+  { id: 1, categoryId: "b", availableWeeks: [12] },
+  { id: 2, categoryId: "a", availableWeeks: [11, 12] },
+  { id: 3, categoryId: "a", availableWeeks: [] },
+  { id: 4, categoryId: "a" },
+  { id: 5, categoryId: "a", availableWeeks: [30] },
+];
+assert.deepEqual(placesForWeek(cats, spots, 12).map((r) => r.place.id), [2, 1]);
+assert.deepEqual(placesForWeek(cats, spots, 1), []);
 
 console.log("weeks tests ok");

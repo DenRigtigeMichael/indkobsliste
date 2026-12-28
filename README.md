@@ -42,7 +42,7 @@ npm run dev
 
 ## Hvor-liste: uger på året
 
-Hvert sted på `/hvor/KODE` kan markeres med de uger (1–53), hvor det er tilgængeligt. Tryk på en uge for at slå den til eller fra, eller træk hen over flere uger. De valgte uger vises på stedet og gemmes krypteret.
+Hvert sted på `/hvor/KODE` kan markeres med de uger (1–53), hvor det er tilgængeligt. Tryk på en uge for at slå den til eller fra, eller træk hen over flere uger. De valgte uger vises på stedet og gemmes krypteret. **Aktuelt** øverst viser de steder, der er markeret for den aktuelle uge. Steder uden uger vises ikke der.
 
 ## CSV-eksport og import
 
