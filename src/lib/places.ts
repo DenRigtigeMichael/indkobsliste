@@ -40,6 +40,10 @@ export type Place = {
   location: string;
   /** Decrypted coordinates populated on the client. Never sent to or stored on the server. */
   coords?: PlaceCoordinates | null;
+  /** On the wire / in SQLite: "" or an enc1 ciphertext envelope of the available weeks. */
+  weeks: string;
+  /** Decrypted weeks of the year (1–53) populated on the client. */
+  availableWeeks?: number[];
   /** ISO timestamp when coordinates were saved or updated, or null when no coordinates are stored. */
   locatedAt: string | null;
   sortOrder: number;

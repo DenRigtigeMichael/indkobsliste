@@ -27,6 +27,7 @@ import {
   type ChoreList,
 } from "./chores";
 import { normalizeStoredItemNote } from "./item-note";
+import { IMPORT_MAX_ROWS, type ImportPayload } from "./import-payload";
 import {
   normalizeOptionalPlaceEnvelope,
   normalizePlaceColor,
@@ -256,6 +257,13 @@ function migrate(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_places_household ON places(household_code);
     CREATE INDEX IF NOT EXISTS idx_places_category ON places(category_id);
   `);
+
+  const placeCols = db.prepare(`PRAGMA table_info(places)`).all() as {
+    name: string;
+  }[];
+  if (!placeCols.some((col) => col.name === "weeks")) {
+    db.exec(`ALTER TABLE places ADD COLUMN weeks TEXT NOT NULL DEFAULT ''`);
+  }
 
   seedAislesIfEmpty(db);
 
@@ -1549,6 +1557,7 @@ type PlaceRow = {
   name: string;
   note: string;
   location: string;
+  weeks: string;
   located_at: string | null;
   sort_order: number;
   created_at: string;
@@ -1577,7 +1586,7 @@ function readPlaceCategories(householdCode: string): PlaceCategory[] {
 function readPlaces(householdCode: string): Place[] {
   const rows = getDb()
     .prepare(
-      `SELECT id, category_id, name, note, location, located_at, sort_order, created_at, updated_at
+      `SELECT id, category_id, name, note, location, weeks, located_at, sort_order, created_at, updated_at
        FROM places
        WHERE household_code = ?
        ORDER BY sort_order ASC, created_at DESC`,
@@ -1589,6 +1598,7 @@ function readPlaces(householdCode: string): Place[] {
     name: row.name,
     note: row.note ?? "",
     location: row.location ?? "",
+    weeks: row.weeks ?? "",
     locatedAt: row.located_at,
     sortOrder: row.sort_order,
     createdAt: row.created_at,
@@ -1744,6 +1754,7 @@ export function addPlace(
     name: string;
     note?: string;
     location?: string;
+    weeks?: string;
   },
 ): PlaceList | null {
   const db = getDb();
@@ -1769,6 +1780,10 @@ export function addPlace(
     input.location !== undefined
       ? normalizeOptionalPlaceEnvelope(input.location, "Placeringen er ugyldig")
       : "";
+  const weeks =
+    input.weeks !== undefined
+      ? normalizeOptionalPlaceEnvelope(input.weeks, "Ugerne er ugyldige")
+      : "";
 
   const sortRow = db
     .prepare(
@@ -1781,8 +1796,8 @@ export function addPlace(
   const locatedAt = location ? now : null;
   db.prepare(
     `INSERT INTO places (
-       id, household_code, category_id, name, note, location, located_at, sort_order, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       id, household_code, category_id, name, note, location, weeks, located_at, sort_order, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     makeId(),
     household.code,
@@ -1790,6 +1805,7 @@ export function addPlace(
     name,
     note,
     location,
+    weeks,
     locatedAt,
     sortRow.max_order + 1,
     now,
@@ -1807,6 +1823,7 @@ export function updatePlace(
     name?: string;
     note?: string;
     location?: string;
+    weeks?: string;
   },
 ): PlaceList | null {
   const db = getDb();
@@ -1815,7 +1832,7 @@ export function updatePlace(
 
   const existing = db
     .prepare(
-      `SELECT id, category_id, name, note, location, located_at, sort_order
+      `SELECT id, category_id, name, note, location, weeks, located_at, sort_order
        FROM places WHERE id = ? AND household_code = ?`,
     )
     .get(placeId, household.code) as
@@ -1825,6 +1842,7 @@ export function updatePlace(
         name: string;
         note: string;
         location: string;
+        weeks: string;
         located_at: string | null;
         sort_order: number;
       }
@@ -1862,6 +1880,11 @@ export function updatePlace(
       ? normalizeOptionalPlaceEnvelope(details.note, "Noten er ugyldig")
       : (existing.note ?? "");
 
+  const nextWeeks =
+    details.weeks !== undefined
+      ? normalizeOptionalPlaceEnvelope(details.weeks, "Ugerne er ugyldige")
+      : (existing.weeks ?? "");
+
   const now = new Date().toISOString();
   let nextLocation = existing.location ?? "";
   let nextLocatedAt = existing.located_at;
@@ -1875,13 +1898,14 @@ export function updatePlace(
 
   db.prepare(
     `UPDATE places
-     SET category_id = ?, name = ?, note = ?, location = ?, located_at = ?, sort_order = ?, updated_at = ?
+     SET category_id = ?, name = ?, note = ?, location = ?, weeks = ?, located_at = ?, sort_order = ?, updated_at = ?
      WHERE id = ? AND household_code = ?`,
   ).run(
     nextCategoryId,
     nextName,
     nextNote,
     nextLocation,
+    nextWeeks,
     nextLocatedAt,
     nextSortOrder,
     now,
@@ -1903,4 +1927,200 @@ export function deletePlace(code: string, placeId: string): PlaceList | null {
   if (result.changes === 0) return null;
 
   return buildPlaceList(household);
+}
+
+function requireString(value: unknown): string {
+  if (typeof value !== "string") throw new Error("Ugyldig import");
+  return value;
+}
+
+function optionalString(value: unknown): string {
+  if (value == null) return "";
+  return requireString(value);
+}
+
+function requireEnvelope(value: unknown): string {
+  return normalizeRequiredPlaceEnvelope(requireString(value), "Ugyldig import");
+}
+
+/**
+ * Insert many encrypted rows in one transaction.
+ * Never updates or deletes existing rows, purchases or completions.
+ */
+export function importRows(code: string, payload: ImportPayload): number | null {
+  const db = getDb();
+  const household = householdSalt(code);
+  if (!household) return null;
+
+  if (!payload || !Array.isArray(payload.rows)) throw new Error("Ugyldig import");
+  if (payload.rows.length === 0 || payload.rows.length > IMPORT_MAX_ROWS) {
+    throw new Error("Ugyldig import");
+  }
+  if (payload.rows.some((row) => !row || typeof row !== "object")) {
+    throw new Error("Ugyldig import");
+  }
+  const now = new Date().toISOString();
+
+  if (payload.kind === "items") {
+    const rows = payload.rows.map((row) => {
+      const aisle = normalizeAisle(requireString(row.aisle));
+      if (!aisle) throw new Error("Ugyldig import");
+      return {
+        name: requireEnvelope(row.name),
+        note: normalizeStoredItemNote(optionalString(row.note)),
+        aisle,
+      };
+    });
+    const insert = db.prepare(
+      `INSERT INTO items (id, household_code, name, note, aisle, checked, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+    );
+    db.transaction(() => {
+      for (const row of rows) {
+        insert.run(
+          makeId(),
+          household.code,
+          row.name,
+          row.note,
+          row.aisle,
+          nextSortOrder(household.code, row.aisle),
+          now,
+          now,
+        );
+      }
+    })();
+    return rows.length;
+  }
+
+  if (payload.kind === "chores") {
+    const rows = payload.rows.map((row) => {
+      const color = normalizeChoreColor(row.color);
+      const intervalDays = normalizeIntervalDays(row.intervalDays);
+      if (!color || intervalDays == null) throw new Error("Ugyldig import");
+      const lastCompletedAt = row.lastCompletedAt
+        ? parseCompletedAt(row.lastCompletedAt)
+        : null;
+      if (row.lastCompletedAt && !lastCompletedAt) throw new Error("Ugyldig import");
+      return {
+        name: requireEnvelope(row.name),
+        note: normalizeStoredItemNote(optionalString(row.note)),
+        color,
+        intervalDays,
+        lastCompletedAt,
+      };
+    });
+    const insert = db.prepare(
+      `INSERT INTO chores (id, household_code, name, note, color, interval_days, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const completion = db.prepare(
+      `INSERT INTO chore_completions (id, chore_id, completed_at) VALUES (?, ?, ?)`,
+    );
+    db.transaction(() => {
+      const { max_order } = db
+        .prepare(
+          `SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM chores WHERE household_code = ?`,
+        )
+        .get(household.code) as { max_order: number };
+      if (payload.onlyIfEmpty === true && max_order >= 0) {
+        throw new Error("Listen er ikke tom");
+      }
+      rows.forEach((row, index) => {
+        const id = makeId();
+        insert.run(
+          id,
+          household.code,
+          row.name,
+          row.note,
+          row.color,
+          row.intervalDays,
+          max_order + 1 + index,
+          now,
+          now,
+        );
+        if (row.lastCompletedAt) completion.run(makeId(), id, row.lastCompletedAt);
+      });
+    })();
+    return rows.length;
+  }
+
+  if (payload.kind === "places") {
+    const newCategories = payload.newCategories ?? [];
+    if (!Array.isArray(newCategories) || newCategories.length > IMPORT_MAX_ROWS) {
+      throw new Error("Ugyldig import");
+    }
+    const categoryIds = new Map<string, string>(
+      readPlaceCategories(household.code).map((category) => [category.id, category.id]),
+    );
+    const categories = newCategories.map((category) => {
+      if (!category || typeof category !== "object") throw new Error("Ugyldig import");
+      const ref = requireString(category.ref);
+      const color = normalizePlaceColor(category.color);
+      if (!ref || categoryIds.has(ref) || !color) throw new Error("Ugyldig import");
+      const id = makeId();
+      categoryIds.set(ref, id);
+      return { id, name: requireEnvelope(category.name), color };
+    });
+    const rows = payload.rows.map((row) => {
+      const categoryId = categoryIds.get(requireString(row.categoryRef));
+      if (!categoryId) throw new Error("Ugyldig import");
+      return {
+        categoryId,
+        name: requireEnvelope(row.name),
+        note: normalizeOptionalPlaceEnvelope(optionalString(row.note), "Ugyldig import"),
+        location: normalizeOptionalPlaceEnvelope(optionalString(row.location), "Ugyldig import"),
+        weeks: normalizeOptionalPlaceEnvelope(optionalString(row.weeks), "Ugyldig import"),
+      };
+    });
+    const insertCategory = db.prepare(
+      `INSERT INTO place_categories (id, household_code, name, color, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const insertPlace = db.prepare(
+      `INSERT INTO places (id, household_code, category_id, name, note, location, weeks, located_at, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const maxPlace = db.prepare(
+      `SELECT COALESCE(MAX(sort_order), -1) AS max_order
+       FROM places WHERE household_code = ? AND category_id = ?`,
+    );
+    db.transaction(() => {
+      const { max_order } = db
+        .prepare(
+          `SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM place_categories WHERE household_code = ?`,
+        )
+        .get(household.code) as { max_order: number };
+      categories.forEach((category, index) => {
+        insertCategory.run(
+          category.id,
+          household.code,
+          category.name,
+          category.color,
+          max_order + 1 + index,
+          now,
+          now,
+        );
+      });
+      for (const row of rows) {
+        const order = (maxPlace.get(household.code, row.categoryId) as { max_order: number })
+          .max_order + 1;
+        insertPlace.run(
+          makeId(),
+          household.code,
+          row.categoryId,
+          row.name,
+          row.note,
+          row.location,
+          row.weeks,
+          row.location ? now : null,
+          order,
+          now,
+          now,
+        );
+      }
+    })();
+    return rows.length;
+  }
+
+  throw new Error("Ugyldig import");
 }

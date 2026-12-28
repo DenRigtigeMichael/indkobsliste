@@ -1,4 +1,5 @@
 import type { ChoreList } from "./chores";
+import type { ImportPayload, ImportResult } from "./import-payload";
 import type { PlaceList } from "./places";
 import type { AisleDef, Household, Item } from "./types";
 
@@ -317,6 +318,7 @@ export async function addPlaceApi(
     name: string;
     note?: string;
     location?: string;
+    weeks?: string;
   },
 ): Promise<PlaceList> {
   const res = await fetch(`/api/households/${encodeURIComponent(code)}/places`, {
@@ -335,6 +337,7 @@ export async function updatePlaceApi(
     name?: string;
     note?: string;
     location?: string;
+    weeks?: string;
   },
 ): Promise<PlaceList> {
   const res = await fetch(
@@ -357,4 +360,16 @@ export async function deletePlaceApi(
     { method: "DELETE" },
   );
   return parseJson<PlaceList>(res);
+}
+
+export async function importRowsApi(
+  code: string,
+  payload: ImportPayload,
+): Promise<ImportResult> {
+  const res = await fetch(`/api/households/${encodeURIComponent(code)}/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseJson<ImportResult>(res);
 }

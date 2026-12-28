@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Link2, Settings } from "lucide-react";
 import { usePrefs } from "@/lib/i18n";
 import type { Handedness, Locale } from "@/lib/preferences";
+import { CsvSettings } from "@/components/csv-settings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -73,7 +74,7 @@ export function SettingsGear({
           <DialogDescription>{t.settingsBody}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+        <div className="min-w-0 space-y-5 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t.largeText}</legend>
             <p className="text-xs text-muted-foreground">{t.largeTextHint}</p>
@@ -146,6 +147,8 @@ export function SettingsGear({
               ))}
             </div>
           </fieldset>
+
+          {household ? <CsvSettings code={household.code} /> : null}
 
           <div className="rounded-xl border border-border/60 bg-secondary/40 px-3 py-3">
             <p className="text-sm font-medium text-pine">{t.cadenceTitle}</p>

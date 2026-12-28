@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSealedName } from "@/lib/item-note";
 import {
   deleteItem,
   moveItemWithinAisle,
@@ -35,6 +36,12 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json(household);
     }
 
+    if (body.name !== undefined && !isSealedName(body.name)) {
+      return NextResponse.json(
+        { error: "Varenavnet er ugyldigt." },
+        { status: 400 },
+      );
+    }
     const hasNote = typeof body.note === "string" || body.note === null;
     if (
       typeof body.name === "string" ||

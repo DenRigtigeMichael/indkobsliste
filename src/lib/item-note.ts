@@ -38,3 +38,10 @@ export function normalizeStoredItemNote(value: string): string {
   }
   return trimmed;
 }
+
+/** True when a name sent to the API is an enc1 envelope of acceptable size. */
+export function isSealedName(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return trimmed.length <= 2000 && isStoredItemNote(trimmed);
+}

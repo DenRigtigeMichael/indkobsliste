@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSealedName } from "@/lib/item-note";
 import { addItem, normalizeAisle } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -20,6 +21,12 @@ export async function POST(request: Request, { params }: Params) {
     if (!name) {
       return NextResponse.json(
         { error: "Skriv et varenavn." },
+        { status: 400 },
+      );
+    }
+    if (!isSealedName(name)) {
+      return NextResponse.json(
+        { error: "Varenavnet er ugyldigt." },
         { status: 400 },
       );
     }

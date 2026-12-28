@@ -43,6 +43,7 @@ export async function POST(request: Request, { params }: Params) {
       name?: string;
       note?: string | null;
       location?: string | null;
+      weeks?: string | null;
     };
 
     const categoryId =
@@ -68,7 +69,15 @@ export async function POST(request: Request, { params }: Params) {
           : null;
     if (location === null) return badRequest("Placeringen er ugyldig.");
 
-    const list = addPlace(code, { categoryId, name, note, location });
+    const weeks =
+      body.weeks === null || body.weeks === undefined
+        ? ""
+        : typeof body.weeks === "string"
+          ? body.weeks
+          : null;
+    if (weeks === null) return badRequest("Ugerne er ugyldige.");
+
+    const list = addPlace(code, { categoryId, name, note, location, weeks });
     if (!list) {
       return NextResponse.json(
         { error: "Husstanden findes ikke. Tjek koden og prøv igen." },
@@ -83,7 +92,8 @@ export async function POST(request: Request, { params }: Params) {
       message === "Kategorien findes ikke" ||
       message === "Stednavn er ugyldigt" ||
       message === "Noten er ugyldig" ||
-      message === "Placeringen er ugyldig"
+      message === "Placeringen er ugyldig" ||
+      message === "Ugerne er ugyldige"
     ) {
       return badRequest(message);
     }
